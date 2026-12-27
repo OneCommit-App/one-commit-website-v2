@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Terms of Service | OneCommit",
     description: "Terms governing use of the OneCommit recruiting platform.",
-    images: ["/opengraph-image"],
+    images: [{ url: "/opengraph-image", alt: "OneCommit terms of service" }],
   },
 }
 

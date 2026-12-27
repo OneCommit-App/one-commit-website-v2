@@ -87,7 +87,36 @@ try {
   const heroStart = html.indexOf('data-home-hero="true"');
   const proofStart = html.indexOf('data-home-product-proof="true"', heroStart);
   assert(heroStart >= 0 && proofStart > heroStart, "product proof must follow the hero copy");
-  const aboveFoldHtml = html.slice(heroStart, proofStart + 1_500);
+  const aboveFoldHtml = html.slice(heroStart, html.indexOf("</main>", heroStart));
+  const exampleStart = aboveFoldHtml.indexOf('id="try-riley"');
+  const beforeStart = aboveFoldHtml.indexOf('id="try-a-time"');
+  const afterStart = aboveFoldHtml.indexOf('id="after-meet"');
+  const coachStart = aboveFoldHtml.indexOf('aria-label="Avery’s sample plan"');
+  assert(exampleStart > 0 && beforeStart > exampleStart && afterStart > beforeStart && coachStart > afterStart,
+    "Avery’s school list, previous best, new result and next coach request must appear in that order");
+  const race = aboveFoldHtml.slice(beforeStart, afterStart);
+  assert(race.includes("Before the meet") && race.includes("2:16.40") && race.includes('href="#after-meet"'));
+  const result = aboveFoldHtml.slice(afterStart, coachStart);
+  for (const text of ["After the meet", "2:14.07", "Hickory College", "2:15.80", "0.60 s outside", "1.73 s inside"]) {
+    assert(result.includes(text), 'Missing sample 800 m evidence before the plan: ' + text);
+  }
+  const lead = aboveFoldHtml.slice(0, exampleStart);
+  assert.match(lead, /<a[^>]*href="\/explore#try-riley"[^>]*>Build my list/, "the first action opens the preference editor");
+  assert.doesNotMatch(lead, /data-funnel-source="home_hero"/, "let families try Riley before asking for access");
+  const example = aboveFoldHtml.slice(exampleStart, beforeStart);
+  // A visitor without speech support still needs to know whose words these
+  // are, what Riley is sorting on, and how to try their own request.
+  const sample = example.replaceAll("<!-- -->", "");
+  assert(sample.includes("<blockquote>“I run the women’s outdoor 800. I want D3, biology and warm winters. I’m from Chicago.”</blockquote>"),
+    "the sample athlete's request must be readable before voice playback");
+  assert.match(sample, /<a[^>]*href="\/explore#try-riley"[^>]*>Try your own/, "open the editor from the sample");
+  for (const item of ['class="rt-speaker">Sample athlete', "Put home first", "Warm winters first", 'class="rt-school"', 'href="#after-meet"', 'data-funnel-source="home_hero"']) {
+    assert(example.includes(item), `Missing school example or next step: ${item}`);
+  }
+  const coach = aboveFoldHtml.slice(coachStart, aboveFoldHtml.indexOf("</section>", coachStart));
+  for (const sample of ["Riley’s sample plan", "800 m · 2:14.07", "Review Avery’s draft", "Avery’s indoor 800", "Check the date and official result.", 'href="#sample-draft"']) {
+    assert(coach.includes(sample), `Missing after-meet sample: ${sample}`);
+  }
   assert.doesNotMatch(
     aboveFoldHtml,
     /style="[^"]*opacity:\s*0/,
@@ -96,9 +125,30 @@ try {
 
   for (const requiredText of [
     "Skip to main content",
-    "Find the schools that fit. Then actually email them.",
-    "OneCommit scores real programs against your own marks and grades, and shows its work.",
-    "Nothing sends without your approval.",
+    "Your college list,",
+    "in your words.",
+    "After the meet",
+    "North River College",
+    "Check the draft already in progress",
+    "Try replies",
+    "Could you send your latest 800m time by Friday and your race video?",
+    "Avery’s saved draft",
+    "Unsent",
+    "Deadline unclear",
+    "Check which Friday the coach meant and whether it applies to the video too.",
+    "Which Friday did you mean?",
+    "Is the video due then too?",
+    "Pine Harbor College",
+    "Lake Cedar College",
+    "No messages sent.",
+    "2:14.07",
+    "Riley, your AI recruiting coach",
+    "Nothing sends until you review and approve it.",
+    "Fictional athlete, team and messages.",
+    "No email leaves this example.",
+    "Avery Callahan",
+    "Laurel Bend College",
+    "2:16.40",
     "Request Beta Access",
     "OneScore by school",
   ]) {
@@ -129,7 +179,7 @@ try {
     "no-JavaScript fallback does not reveal the mobile route links",
   );
 
-  const noJavaScriptMobileCssStart = homeSource.indexOf("@media (max-width: 767px)");
+  const noJavaScriptMobileCssStart = homeSource.indexOf("@media (max-width: 899px)");
   const noJavaScriptMobileCssEnd = homeSource.indexOf("`}</style>", noJavaScriptMobileCssStart);
   assert(
     noJavaScriptMobileCssStart >= 0 && noJavaScriptMobileCssEnd > noJavaScriptMobileCssStart,
@@ -171,26 +221,17 @@ try {
     "homepage footer must not publish an unsupported market superlative",
   );
 
-  assert.equal(
-    (homeSource.match(/animate=\{prefersReducedMotion \? undefined :/g) || []).length,
-    3,
-    "all three infinite Motion loops must stop for reduced-motion users",
-  );
-  assert.equal(
-    (homeSource.match(/transition=\{prefersReducedMotion \? undefined :/g) || []).length,
-    3,
-    "all three infinite Motion transitions must stop for reduced-motion users",
-  );
-  assert.match(
-    homeSource,
-    /window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)/,
-    "reduced-motion detection must query the correct media preference",
-  );
-  assert.match(
-    homeSource,
-    /const updatePreference = \(\) => setPrefersReducedMotion\(media\.matches\)/,
-    "reduced-motion state must preserve, not invert, the media preference",
-  );
+  const previewSource = await readFile(path.join(repoRoot, "components", "home", "agent-loop.tsx"), "utf8");
+  const coachSource = await readFile(path.join(repoRoot, "components", "home", "after-meet.tsx"), "utf8")
+    + await readFile(path.join(repoRoot, "components", "home", "practice-reply.tsx"), "utf8")
+    + await readFile(path.join(repoRoot, "components", "home", "coach-examples.ts"), "utf8");
+  assert.doesNotMatch(homeSource + previewSource + coachSource, /repeat:\s*Infinity|setInterval\(|autoPlay|requestAnimationFrame\(/, "the athlete example only moves when the reader asks");
+  assert.doesNotMatch(previewSource + coachSource, /fetch\(|<form|mailto:|https?:|localStorage|sessionStorage|track\(/, "sample choices must stay on the page");
+  assert.doesNotMatch(coachSource, /<(?:input|textarea)\b|contentEditable|sendBeacon|document\.cookie/i, "sample replies must not collect personal input");
+  assert.doesNotMatch(html, /Coach Brandt|Coach Morgan|Coach Chris|\/preview\//i, "do not attribute fictional replies to coaches or serve retired preview media");
+  assert.match(html, /data-preview-controls/);
+  assert.match(homeSource, /\[data-preview-controls\]\s*\{ display: none !important;/);
+  assert.match(html, /<details[ >]/, "FAQ answers must be available without JavaScript");
 
   for (const selector of [
     '#onecommit-home [style*="opacity:0"]',

@@ -1,21 +1,26 @@
+import { sharedOgImage } from "@/lib/page-metadata"
+import OrganizationJsonLd from "@/components/organization-json-ld"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Analytics } from "@vercel/analytics/react"
+import PublicAnalytics from "@/components/public-analytics"
 import { appStoreId, hasConfiguredDownloadUrl } from "@/lib/download"
 import "./globals.css"
 
 const isVercelDeploy = process.env.VERCEL === "1"
+const rileyLine =
+  "Riley, our AI recruiting coach, compares Division III teams with your marks and drafts emails to coaches. You approve every email. Coach email is for approved accounts."
 const appAccessDescription = hasConfiguredDownloadUrl
-  ? "Download OneCommit to build your Track & Field recruiting process with OneScore fit matching, own-inbox outreach, and reply tracking."
-  : "Request a OneCommit beta invitation to build your Track & Field recruiting process with OneScore fit matching, own-inbox outreach, and reply tracking."
+  ? `Download OneCommit. ${rileyLine}`
+  : `Request OneCommit beta access. ${rileyLine}`
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.onecommit.us"),
   title: {
-    default: "OneCommit — Personalized Track & Field Recruiting",
+    default: "OneCommit | Track & Field Recruiting Help",
     template: "%s | OneCommit",
   },
   description: appAccessDescription,
+  robots: { index: true, follow: true },
   icons: {
     icon: [
       {
@@ -26,26 +31,19 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "OneCommit — Personalized Track & Field Recruiting",
+    title: "OneCommit | Track & Field Recruiting Help",
     description: appAccessDescription,
     url: "https://www.onecommit.us",
     siteName: "OneCommit",
     locale: "en_US",
     type: "website",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "OneCommit — Personalized Track & Field Recruiting",
-      },
-    ],
+    images: [sharedOgImage],
   },
   twitter: {
     card: "summary_large_image",
-    title: "OneCommit — Personalized Track & Field Recruiting",
+    title: "OneCommit | Track & Field Recruiting Help",
     description: appAccessDescription,
-    images: ["/opengraph-image"],
+    images: [{ url: sharedOgImage.url, alt: sharedOgImage.alt }],
   },
   alternates: {
     canonical: "https://www.onecommit.us",
@@ -77,8 +75,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="antialiased">
       <body className="overflow-x-hidden bg-background font-sans text-foreground antialiased">
+        <OrganizationJsonLd />
         {children}
-        {isVercelDeploy && <Analytics />}
+        {isVercelDeploy && <PublicAnalytics />}
       </body>
     </html>
   )

@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Privacy Policy | OneCommit",
     description: "How OneCommit collects, uses, and protects student-athlete information.",
-    images: ["/opengraph-image"],
+    images: [{ url: "/opengraph-image", alt: "OneCommit privacy policy" }],
   },
 }
 

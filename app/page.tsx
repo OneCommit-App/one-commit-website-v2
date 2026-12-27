@@ -1,211 +1,129 @@
-"use client"
-
-import { useEffect, useRef, useState } from "react"
-import type React from "react"
-import { motion, MotionConfig, useScroll, useSpring, useTransform } from "framer-motion"
-import { ArrowRight, CalendarCheck, Mail, ShieldCheck, Target } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight } from "lucide-react"
+import "./race.css"
 import AudienceChooser from "@/components/b2b/audience-chooser"
 import CTASection from "@/components/cta-section"
-import DeviceClock from "@/components/device-clock"
-import DeviceFrame from "@/components/device-frame"
 import DownloadLink from "@/components/download-link"
 import FAQSection from "@/components/faq-section"
 import FooterSection from "@/components/footer-section"
-import BuildingStage from "@/components/home/building-stage"
-import DailyLoop from "@/components/home/daily-loop"
-import FeatureBand from "@/components/home/feature-band"
+import RileyTry from "@/components/riley-try/riley-try"
+import RaceDay from "@/components/home/after-meet"
+import AgentLoop from "@/components/home/agent-loop"
 import FounderStory from "@/components/home/founder-story"
+import FreeGuides from "@/components/home/free-guides"
 import HowItWorks from "@/components/home/how-it-works"
-import ProblemSection from "@/components/home/problem-section"
-import WhereYouStand from "@/components/home/where-you-stand"
 import SiteNav from "@/components/home/site-nav"
-import { container, eyebrow, focusRing, h2, lede, pillPrimary, pillSecondary, section } from "@/components/home/tokens"
+import { container, focusRing } from "@/components/home/tokens"
 import JsonLd from "@/components/json-ld"
 import PricingSection from "@/components/pricing-section"
-import { Reveal, useStill } from "@/components/reveal"
-import StatsSection from "@/components/stats-section"
-import TrackedLink from "@/components/tracked-link"
+import PageLoadLink from "@/components/home/page-load-link"
+import { textLink } from "@/components/routes/tokens"
+import { hasConfiguredDownloadUrl } from "@/lib/download"
 
-/* Three truthful proof points shown directly under the hero. No counts, no outcomes. */
-const trustPoints = [
-  {
-    icon: Target,
-    label: "OneScore by school",
-    detail: "School-by-school fit guidance from the current D3 beta dataset, scored on marks you import from MileSplit.",
-  },
-  {
-    icon: Mail,
-    label: "Supported connected inbox",
-    detail:
-      "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
-  },
-  {
-    icon: CalendarCheck,
-    label: "Free, capacity-limited beta",
-    detail: "Request access and start when capacity and a supported app-access path are available.",
-  },
-]
-
-/* Sized from the viewport height so the whole phone sits above the fold on desktop. */
-const heroPhoneWidth = { "--hero-phone-w": "min(440px, calc((100svh - 7rem) / 2.11))" } as React.CSSProperties
-
-export default function LandingPage() {
+function Hero({ children }: React.PropsWithChildren) {
   return (
-    <>
-      <JsonLd />
-      <LandingPageContent />
-    </>
-  )
-}
-
-/* ── Hero: copy on the left, the real app in a CSS iPhone on the right ── */
-function Hero({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
-  const ref = useRef<HTMLElement>(null)
-  const still = useStill() || prefersReducedMotion
-
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.5 })
-  const y = useTransform(progress, [0, 0.4, 1], [0, -12, -96])
-  const scale = useTransform(progress, [0, 0.4, 1], [1, 1, 0.94])
-  const rotateY = useTransform(progress, [0, 0.4], [-10, 0])
-  const rotateX = useTransform(progress, [0, 0.4], [5, 0])
-
-  return (
-    <section
-      ref={ref}
-      data-home-hero="true"
-      style={heroPhoneWidth}
-      className="oc-wash relative overflow-x-clip px-4 pb-16 pt-20 sm:px-6 sm:pt-32 lg:pb-24 lg:pt-36"
-    >
-      <div className={`${container} grid items-center gap-10 sm:gap-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8`}>
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full bg-green-soft px-3.5 py-1.5">
-            <motion.span
-              animate={prefersReducedMotion ? undefined : { scale: [1, 1.6, 1], opacity: [1, 0.45, 1] }}
-              transition={prefersReducedMotion ? undefined : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-              className="h-1.5 w-1.5 rounded-full bg-green-mid"
-            />
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-green">
-              Athlete-owned · Track &amp; Field beta
-            </span>
-          </div>
-
-          {/* Each sentence owns its own line. Left to text-balance the two clauses
-              ran together and stranded "Then" alone on line two. The xl 64px step is
-              gone because at 64px the second clause needs two lines and the headline
-              becomes a three-line rag; at 60px both clauses are exactly one line,
-              measured at 1440. */}
-          <h1
-            aria-label="Find the schools that fit. Then actually email them."
-            className="mt-6 text-balance text-[2.625rem] font-bold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[3.5rem] lg:text-[3.75rem]"
-          >
-            Find the schools that fit.{" "}
-            <span className="block text-green-mid">Then actually email them.</span>
-          </h1>
-
-          {/* The first sentence is asserted verbatim against the server HTML by
-              scripts/home-ssr.test.mjs, so it stays contiguous. The second is hidden
-              below sm — `hidden` is display, not opacity, so the above-the-fold
-              opacity assertion still sees it — which lifts the device ~190px on a
-              phone, putting the app's next-goal card above the fold. */}
-          <p data-home-value-proposition="true" className={`mt-6 max-w-xl ${lede}`}>
-            OneCommit scores real programs against your own marks and grades, and shows its work.{" "}
-            <span className="hidden sm:inline">
-              Then it turns the list into a few things to do today &mdash; written with you, sent from your inbox,
-              never ours.
-            </span>
-          </p>
-
-          <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-            <DownloadLink analyticsSource="home_hero" className={`${pillPrimary} group w-full sm:w-auto`}>
-              Download the App
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-                className="transition-transform duration-300 ease-out-quint group-hover:translate-x-0.5"
-              />
-            </DownloadLink>
-          </div>
-
-          <p className="mt-5 inline-flex items-center gap-2 text-[14px] font-medium text-ink-soft">
-            <ShieldCheck size={16} aria-hidden="true" className="text-green-mid" />
-            Nothing sends without your approval.
-          </p>
-        </div>
-
-        <div
-          data-home-product-proof="true"
-          className="relative mx-auto w-full max-w-[420px] lg:max-w-none lg:translate-x-8 xl:translate-x-16"
-          style={{ perspective: 1600 }}
-        >
-          <motion.div
-            aria-hidden="true"
-            animate={prefersReducedMotion ? undefined : { scale: [1, 1.06, 1], opacity: [0.85, 1, 0.85] }}
-            transition={prefersReducedMotion ? undefined : { duration: 9, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute inset-x-[-10%] top-[10%] bottom-[10%] -z-10 rounded-full bg-green-soft blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[6%] right-[4%] -z-10 h-44 w-44 rounded-full bg-orange-soft/70 blur-3xl"
-          />
-          <motion.div
-            style={still ? undefined : { y, scale, rotateY, rotateX }}
-            className="mx-auto w-[min(280px,74vw)] [transform-style:preserve-3d] lg:w-[var(--hero-phone-w)]"
-          >
-            <motion.div
-              animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
-              transition={prefersReducedMotion ? undefined : { duration: 7, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <DeviceFrame
-                src="/app/home-hero.png"
-                alt="OneCommit home screen: a greeting, then a card headed BUILDING reading 'Right now, the work is the win — no outreach pressure at this stage', the athlete's next goal, today's tasks, and the queue of matches, sent messages and replies"
-                priority
-                sizes="(max-width: 1024px) 320px, 440px"
-              >
-                <DeviceClock />
-              </DeviceFrame>
-            </motion.div>
-          </motion.div>
-        </div>
+    <section data-home-hero="true" aria-labelledby="race-headline" className="race-hero">
+      {/* The phone file is the same photo, cut to the part a phone shows. */}
+      <picture>
+        <source media="(max-width: 760px)" srcSet="/running/last-bend-phone.webp" width={1020} height={773} />
+        <img src="/running/last-bend.webp" alt="" width={1774} height={887} fetchPriority="high" decoding="async" className="race-photo" />
+      </picture>
+      <div className={container + " race-lead"}>
+        <p className="race-sports">
+          <svg aria-hidden="true" width="37" height="20" viewBox="0 0 37 20" fill="none" stroke="currentColor" strokeWidth="1.45">
+            <rect x="1" y="1" width="35" height="18" rx="9" />
+            <rect x="4.7" y="4.7" width="27.6" height="10.6" rx="5.3" />
+            <path d="M24 12v7" />
+          </svg>
+          Track &amp; field <i aria-hidden="true" /> Cross country
+        </p>
+        <h1 id="race-headline">Your college list, <span>in your words.</span></h1>
+        <p data-home-value-proposition="true">
+          Riley, your AI recruiting coach, helps you find college teams that fit and write to their coaches. You approve every email.
+        </p>
+        <PageLoadLink href="/explore#try-riley" className="race-main">
+          Build my list <ArrowUpRight size={19} aria-hidden="true" />
+        </PageLoadLink>
+        <p className="race-limits">
+          iPhone beta{hasConfiguredDownloadUrl ? "" : ", by invite"}. Ranks Division III teams. Approved accounts can email coaches from Outlook.
+        </p>
+        <noscript>
+          <a href="#try-riley" className="race-try">See a sample list <ArrowDownRight size={19} aria-hidden="true" /></a>
+          <p className="mt-2 text-sm">Turn on JavaScript to change the priorities.</p>
+        </noscript>
+      </div>
+      {children}
+      <div className={container + " race-next"}>
+        <a href="#after-meet">Who needs your new time? <ArrowDownRight size={18} aria-hidden="true" /></a>
+        <DownloadLink analyticsSource="home_hero" fallbackLabel="Request Access">Get the app <ArrowUpRight size={18} aria-hidden="true" /></DownloadLink>
       </div>
     </section>
   )
 }
 
-function LandingPageContent() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const updatePreference = () => setPrefersReducedMotion(media.matches)
-
-    updatePreference()
-    media.addEventListener("change", updatePreference)
-    return () => media.removeEventListener("change", updatePreference)
-  }, [])
-
+export default function LandingPage() {
   return (
-    <MotionConfig reducedMotion="user">
+    <>
+      <JsonLd />
       <div id="onecommit-home" className="relative min-h-screen w-full bg-canvas text-ink">
         <a
           href="#main-content"
-          className={`sr-only fixed left-4 top-4 z-[80] rounded-full bg-green px-4 py-3 text-sm font-semibold text-on-green shadow-cta focus:not-sr-only ${focusRing}`}
+          className={"sr-only fixed left-4 top-4 z-[80] rounded-full bg-green px-4 py-3 text-sm font-semibold text-on-green shadow-cta focus:not-sr-only " + focusRing}
         >
           Skip to main content
         </a>
-
         <SiteNav />
-
         <main id="main-content" tabIndex={-1}>
-          <Hero prefersReducedMotion={prefersReducedMotion} />
-          <StatsSection items={trustPoints} />
-          <ProblemSection />
-          <WhereYouStand />
-          <FeatureBand />
-          <HowItWorks />
-          <BuildingStage />
-          <DailyLoop />
+          <Hero><RileyTry /></Hero>
           <FounderStory />
+          <div id="features" className="scroll-mt-14">
+            <HowItWorks />
+          </div>
+          <AgentLoop />
+          <RaceDay />
+          <section className="race-search" aria-labelledby="search-heading">
+            <div className={container}>
+              <div>
+                <p className="race-chapter">College search</p>
+                <h2 id="search-heading">Who runs where you want to study?</h2>
+                <p>Look up degrees and cost at 5,754 schools. Of those, 1,582 reported track or cross country athletes, so you can compare team sizes too. This search covers more divisions than our app, which ranks Division III.</p>
+                <PageLoadLink href="/explore">Explore colleges <ArrowUpRight aria-hidden="true" size={19}/></PageLoadLink>
+              </div>
+              <div className="race-receipt oc-rise">
+                <p>Exercise science and kinesiology</p>
+                <div><p>Elmhurst University <span className="whitespace-nowrap">33 graduates</span></p><i style={{width:"86.84%"}} /></div>
+                <div><p>North Central College <span className="whitespace-nowrap">38 graduates</span></p><i /></div>
+                <p>Bachelor’s degrees · First majors · IPEDS 2024–25</p>
+              </div>
+            </div>
+          </section>
+          <FreeGuides />
+          <section aria-labelledby="access-heading" className="race-trust border-t border-line px-4 py-14 sm:px-6 lg:py-20">
+            <div className={container + " grid gap-8 md:grid-cols-3 md:gap-10"}>
+              <div>
+                <h2 id="access-heading" className="text-xl font-semibold tracking-tight">Who can join?</h2>
+                <p className="mt-3 leading-relaxed text-ink-soft">
+                  Athletes must be 13 or older. Ages 13–17 need a parent or guardian’s permission.
+                  Athletes confirm this themselves when signing up.
+                </p>
+                <PageLoadLink href="/parents" className={textLink}>For parents</PageLoadLink>
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">Which inbox works?</h2>
+                <p className="mt-3 leading-relaxed text-ink-soft">
+                  The beta supports Outlook and Microsoft 365. Gmail is not currently available for new connections. We turn on coach email one account at a time.
+                </p>
+                <PageLoadLink href="/support" className={textLink}>Get help</PageLoadLink>
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">What does Riley see?</h2>
+                <p className="mt-3 leading-relaxed text-ink-soft">
+                  Riley is an AI and needs your OK first. OpenAI gets your profile, what you type to Riley, screenshots
+                  you share and your emails with coaches. Connecting Outlook gives OneCommit access to your whole mailbox.
+                </p>
+                <PageLoadLink href="/privacy" className={textLink}>Read the privacy policy</PageLoadLink>
+              </div>
+            </div>
+          </section>
           <div id="pricing" className="scroll-mt-20">
             <PricingSection />
           </div>
@@ -213,9 +131,7 @@ function LandingPageContent() {
           <AudienceChooser />
           <CTASection />
         </main>
-
         <FooterSection />
-
         <noscript>
           <style>{`
             #onecommit-home [style*="opacity:0"],
@@ -228,7 +144,13 @@ function LandingPageContent() {
               animation: none !important;
               transition: none !important;
             }
-            @media (max-width: 767px) {
+            /* Without the scroll listener the transparent bar must stay on the photo. */
+            #onecommit-home [data-home-nav="true"] { position: absolute !important; }
+            #onecommit-home .race-main,
+            #onecommit-home #try-riley .rt-brand,
+            #onecommit-home #try-riley .rt-actions,
+            #onecommit-home [data-preview-controls] { display: none !important; }
+            @media (max-width: 899px) {
               #onecommit-home [data-mobile-menu-toggle="true"] {
                 display: none !important;
               }
@@ -250,6 +172,9 @@ function LandingPageContent() {
                 min-height: 44px;
                 padding: 0.5rem 0.75rem !important;
               }
+              #onecommit-home .race-photo,
+              #onecommit-home .race-hero::before { top: 4.5rem !important; }
+              #onecommit-home .race-lead { padding-top: 2.25rem; }
               #onecommit-home [data-home-hero="true"] {
                 padding-top: 9.5rem !important;
               }
@@ -257,6 +182,6 @@ function LandingPageContent() {
           `}</style>
         </noscript>
       </div>
-    </MotionConfig>
+    </>
   )
 }

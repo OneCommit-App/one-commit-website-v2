@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata"
 import type { Metadata } from "next"
 
 export type AudienceKey = "coaches" | "schools" | "athletic-programs"
@@ -9,7 +10,7 @@ export type AudienceBenefit = {
 }
 
 export type AudienceHeroImage = {
-  /** A capture under public/app. Not one of the two the dark band pins, so no page shows the same screen twice. */
+  /** A distinct example from the offline iPhone walkthrough. */
   src: string
   alt: string
 }
@@ -52,12 +53,12 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     shortLabel: "Coaches",
     path: "/coaches",
     eyebrow: "For high school track and field coaches",
-    headline: "Give every athlete a recruiting plan without becoming their recruiting agent.",
+    headline: "Help every athlete with recruiting, without doing it all yourself.",
     description:
-      "OneCommit gives athletes a structured place to build a school list from the current D3 beta dataset, prepare personal outreach, and keep replies organized. You guide the decisions while each athlete owns the account, message, and next move.",
+      "Your athletes build a list of Division III teams that fit. On approved accounts, they can email the coaches and keep the replies in one place. You help them decide. They do the work and send the emails.",
     metadataDescription:
-      "Give track and field athletes an athlete-owned recruiting workflow with OneScore guidance across the current D3 beta dataset, personal outreach, and organized reply history.",
-    primaryCta: "Request a coach pilot conversation",
+      "Help your track and field athletes find Division III teams that fit and get ready to write to college coaches. Each athlete runs their own account.",
+    primaryCta: "Discuss a coach pilot",
     mailtoHref: pilotHref("OneCommit coach pilot", [
       "School:",
       "Role:",
@@ -66,41 +67,40 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     ]),
     eventSource: "coaches",
     heroImage: {
-      src: "/app/explore.png",
-      alt:
-        "OneCommit Explore screen scoring a D3 program against the athlete's 200m and 400m marks, GPA, and SAT, with a Save to pipeline action",
+      src: "/tour/avery.webp",
+      alt: "Avery’s sample results include 2:16.40 for the 800 m and 5:02.90 for the 1600 m.",
     },
-    benefitsHeading: "Keep the check-in focused on decisions.",
+    benefitsHeading: "Spend your time on the decisions.",
     benefitsDescription:
-      "OneCommit organizes the athlete's work before you meet, so the conversation can start with real profile details, school context, and communication history.",
+      "By the time an athlete sits down with you, their marks, their list and their coach emails are already together. You can get right to what’s next.",
     benefits: [
       {
         icon: "profile",
-        title: "A profile the athlete reviews",
-        body: "Riley-guided onboarding captures marks, academics, and preferences. The athlete reviews the details before using them.",
+        title: "Marks and grades in one place",
+        body: "Riley, our AI recruiting coach, asks about events, best marks, grades and what the athlete wants in a college. The athlete checks it all.",
       },
       {
         icon: "target",
-        title: "OneScore context, D3 beta dataset",
-        body: "Athletes compare current D3 beta matches school by school instead of rebuilding a list from an empty spreadsheet.",
+        title: "A list they can explain",
+        body: "OneScore compares an athlete’s marks with Division III teams, so the list starts with real fits and not a blank spreadsheet.",
       },
       {
         icon: "messages",
-        title: "Outreach stays athlete-owned",
-        body: "The athlete reviews personal outreach, sends through a supported connected inbox, and keeps school communication history together.",
+        title: "Emails that come from the athlete",
+        body: "Riley writes a first draft. The athlete edits it and sends it from their own Outlook address, once their account is approved for coach email.",
       },
     ],
     available: [
-      "Athlete-owned accounts and profile review",
-      "OneScore matching and school lists across the current D3 beta dataset",
-      "Personal outreach through a supported connected inbox",
-      "Communication history organized by school",
+      "An account that belongs to the athlete",
+      "OneScore matches and school lists for Division III teams",
+      "Coach emails sent from the athlete’s own Outlook, on approved accounts",
+      "Emails and replies grouped by school, on approved accounts",
     ],
     unavailable: [
       "No coach or administrator dashboard",
       "No roster monitoring or team reporting",
-      "No automatic outreach without athlete review",
-      "No guaranteed replies, offers, or admissions outcomes",
+      "No email goes out unless the athlete sends it",
+      "No promise of replies, offers or admission",
     ],
   },
   schools: {
@@ -108,12 +108,12 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     label: "Schools and student support teams",
     shortLabel: "Schools",
     path: "/schools",
-    eyebrow: "For high school athletic departments and student support teams",
-    headline: "A clearer recruiting workflow for student-athletes—without another school portal.",
+    eyebrow: "For athletic departments and counselors",
+    headline: "Help your athletes with recruiting, without another school portal.",
     description:
-      "OneCommit gives track and field athletes one place to review their profile, compare D3 programs, prepare outreach, and keep replies organized. Coaches and counselors can support a consistent process without operating student accounts.",
+      "Track and field athletes use OneCommit to compare Division III teams. On approved accounts, they can also email coaches and keep track of replies. Coaches and counselors can help without running anyone’s account.",
     metadataDescription:
-      "A structured, athlete-owned D3 recruiting workflow for high school track and field athletes, supported by coaches and counselors without a school portal.",
+      "Track and field athletes compare Division III teams and draft emails to coaches. Coaches and counselors can help, with no school portal to run.",
     primaryCta: "Discuss a school pilot",
     mailtoHref: pilotHref("OneCommit school pilot", [
       "School:",
@@ -123,41 +123,40 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     ]),
     eventSource: "schools",
     heroImage: {
-      src: "/app/brief.png",
-      alt:
-        "OneCommit's daily Brief listing four things to do today: review top matches, then prepare for three D3 programs' likely-letter windows",
+      src: "/tour/profile.webp",
+      alt: "Avery’s sample profile shows her 800 m best, grade average, Division III goal, kinesiology and a Midwest preference.",
     },
-    benefitsHeading: "Give athletes a common starting point.",
+    benefitsHeading: "Start every athlete in the same place.",
     benefitsDescription:
-      "The current product is an athlete workspace. A school pilot evaluates whether that shared structure makes existing coach and counselor conversations more useful.",
+      "OneCommit is an app for the athlete. A school pilot is a way to find out if it makes the talks you already have with them more useful.",
     benefits: [
       {
         icon: "checklist",
-        title: "One repeatable athlete checklist",
-        body: "Marks, academics, preferences, school research, and outreach live in one athlete-reviewed workflow.",
+        title: "The same steps for everyone",
+        body: "Marks, grades, school research and coach emails all live in one app, so nobody has to invent their own system.",
       },
       {
         icon: "target",
-        title: "D3 scope stays explicit",
-        body: "OneScore guidance is framed around the current D3 beta dataset rather than implying equal coverage across every division.",
+        title: "Clear about what it covers",
+        body: "OneScore covers Division III for now. We say so up front, so nobody plans around a match we can’t make.",
       },
       {
         icon: "shield",
-        title: "Clear adult and athlete roles",
-        body: "Adults can guide the process, while the athlete owns the account and approves personal communication.",
+        title: "Adults help, athletes decide",
+        body: "You can guide the process. The athlete runs the account and approves every email.",
       },
     ],
     available: [
-      "Riley-guided athlete onboarding and profile review",
-      "School comparison across the current D3 beta dataset",
-      "Athlete-reviewed outreach preparation",
-      "A consistent process for existing support conversations",
+      "Setup with Riley, checked by the athlete",
+      "OneScore matches and school lists for Division III teams",
+      "Coach emails drafted with the athlete and sent by the athlete, on approved accounts",
+      "The same steps for every athlete you talk with",
     ],
     unavailable: [
       "No school administrator dashboard",
       "No roster import, surveillance, or reporting",
-      "No account provisioning or single sign-on",
-      "No compliance certification or recruiting outcome promise",
+      "No accounts created for students, and no single sign-on",
+      "No compliance certification and no promised results",
     ],
   },
   "athletic-programs": {
@@ -166,11 +165,11 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     shortLabel: "Athletic programs",
     path: "/athletic-programs",
     eyebrow: "For high school track and field programs and clubs",
-    headline: "Give your track program a repeatable recruiting rhythm.",
+    headline: "Give your whole team a recruiting plan.",
     description:
-      "OneCommit helps athletes move from profile details to D3 school comparison, reviewed outreach, and reply history. Program leaders can reinforce a shared rhythm without becoming account managers or recruiting agents.",
+      "Your athletes compare Division III teams. On approved accounts, they can also email coaches and keep track of who wrote back. You keep them moving without managing their accounts.",
     metadataDescription:
-      "An athlete-owned D3 recruiting workflow for high school track and field programs and clubs, with structured profiles, school comparison, and outreach history.",
+      "Help the athletes in your track and field program or club compare Division III teams and draft emails to coaches.",
     primaryCta: "Discuss a program pilot",
     mailtoHref: pilotHref("OneCommit athletic program pilot", [
       "Program:",
@@ -180,75 +179,51 @@ export const audiences: Record<AudienceKey, AudienceContent> = {
     ]),
     eventSource: "athletic_programs",
     heroImage: {
-      src: "/app/home.png",
-      alt:
-        "OneCommit home screen showing the athlete's next goal, today's tasks, and the queue of matches, sent messages, and replies",
+      src: "/tour/timeline.webp",
+      alt: "A sample recruiting timeline from today to spring 2028. Avery can change the class year.",
     },
-    benefitsHeading: "Add structure without taking over.",
+    benefitsHeading: "Keep them on track without taking over.",
     benefitsDescription:
-      "The athlete does the recruiting work. Your program reinforces the same checkpoints and helps the athlete make informed decisions.",
+      "The athlete does the recruiting. You check in at the same points each season and help them choose.",
     benefits: [
       {
         icon: "people",
-        title: "An athlete-led process",
-        body: "Each athlete owns the account, reviews profile details, and decides which schools and messages move forward.",
+        title: "The athlete leads",
+        body: "Each athlete has their own account and picks the schools, the words and the coaches.",
       },
       {
         icon: "target",
-        title: "Track-specific D3 context",
-        body: "The current matching experience starts with track and field marks, academics, preferences, and D3 beta data.",
+        title: "Built for track and field",
+        body: "Matches start with an athlete’s events and marks, then grades and what they want in a college. Division III only for now.",
       },
       {
         icon: "messages",
-        title: "A visible communication trail",
-        body: "Athletes can keep school outreach and reply history together instead of scattering it across disconnected notes.",
+        title: "Easy to see what happened",
+        body: "On approved accounts, coach emails and replies are grouped by school, so an athlete can show you where things stand.",
       },
     ],
     available: [
-      "Athlete-owned profiles and school lists",
-      "OneScore context, D3 beta dataset",
-      "Personal outreach through a supported connected inbox",
-      "School communication history for athlete check-ins",
+      "A profile and school list that belong to the athlete",
+      "OneScore matches and school lists for Division III teams",
+      "Coach emails sent from the athlete’s own Outlook, on approved accounts",
+      "Emails and replies by school for check-ins, on approved accounts",
     ],
     unavailable: [
       "No program dashboard or staff accounts",
       "No roster management or team analytics",
-      "No multi-sport or all-division coverage claim",
-      "No automatic campaigns or guaranteed outcomes",
+      "No other sports, and no Division I or II matches yet",
+      "No mass emails and no promised results",
     ],
   },
 }
 
 export function audienceMetadata(key: AudienceKey): Metadata {
   const audience = audiences[key]
-  const canonical = `https://www.onecommit.us${audience.path}`
   const title = key === "athletic-programs" ? "For Athletic Programs" : `For ${audience.shortLabel}`
 
-  return {
+  return pageMetadata({
     title,
     description: audience.metadataDescription,
-    alternates: { canonical },
-    openGraph: {
-      title: `${title} | OneCommit`,
-      description: audience.metadataDescription,
-      url: canonical,
-      siteName: "OneCommit",
-      locale: "en_US",
-      type: "website",
-      images: [
-        {
-          url: "/opengraph-image",
-          width: 1200,
-          height: 630,
-          alt: `${audience.shortLabel} supporting an athlete-owned OneCommit recruiting workflow`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} | OneCommit`,
-      description: audience.metadataDescription,
-      images: ["/opengraph-image"],
-    },
-  }
+    path: audience.path,
+  })
 }

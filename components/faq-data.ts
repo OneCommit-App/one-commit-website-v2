@@ -1,58 +1,74 @@
+/** Lines that start with a number are steps. /faq shows them as a list. */
 export const faqData = [
   {
     q: "What is OneCommit and who is it for?",
-    a: "OneCommit is a self-service recruiting workspace for high school Track & Field and Cross Country athletes. It helps athletes compare schools, prepare personal outreach, and track coach replies from their own inbox.",
+    a: "OneCommit helps high school athletes in track and field or cross country compare teams and draft emails to coaches. Approved accounts can also send those emails and keep track of replies. Enter your birthday before signing up. You must be 13 or older. At 13–17, you need a parent or guardian’s permission.",
   },
   {
     q: "How does the school matching work?",
-    a: "OneScore compares your times or marks, academics, and college preferences with the current D3 beta dataset. It is school-fit guidance, not a guarantee of coach interest or admission.",
+    a: "OneScore compares your marks, academics and preferences with Division III programs. You’ll see Reach, Target or Foundation when there’s enough data. Comparing a cross-country 5K to track times gives an estimate. Estimates get no fit label. Some schools have too little data for a score. OneScore can’t predict coach interest or admission.",
   },
   {
     q: "What is Riley?",
-    a: "Riley is OneCommit’s AI recruiting coach — a feature in the app, not a person. Riley guides the voice onboarding that captures marks, academics, and college preferences, and athletes review the resulting profile details before moving on.",
+    a: "Riley is OneCommit’s AI recruiting coach. The app asks for your AI consent. OpenAI, an outside company, gets your name, class, hometown, times, grades and test scores, and school picks. It also gets what you type to Riley, screenshots you ask Riley to read, and your emails with coaches in OneCommit. You can turn AI off in the app’s Settings. That turns Riley off, and in some versions it pauses the whole app. It doesn’t disconnect Outlook or undo an email you already approved.",
   },
   {
-    q: "Do the emails come from my own inbox?",
-    a: "Yes. When you connect Outlook/Microsoft 365, the inbox provider currently offered in the beta app, emails go out from your real email address, so coaches see a genuine person reaching out — not a third-party platform.",
+    q: "Does Riley send emails without me?",
+    a: "No. A saved draft stays unsent until you approve that one email. You can edit it or leave it alone. Read it before you approve. Some emails give you 30 seconds to undo, but not all do. If Undo isn’t confirmed, the email may still go out, so check your Outlook Sent folder.",
   },
   {
-    q: "Do I have to send the generated email as-is?",
-    a: "No. OneCommit gives you a first draft based on your profile. You can edit it before sending, and the final email goes from your own inbox.",
+    q: "Can I email coaches during the beta?",
+    a: "Only approved beta accounts can email coaches from Outlook. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them. Other accounts have sending turned off and can’t connect Outlook yet. Check who the email is going to before you approve.",
+  },
+  {
+    q: "What if I’m not sure my email went out?",
+    a: "A paused email can still go out when sending resumes. Check your Outlook Sent folder before trying again. Look at the address, too. An email sent to the test inbox didn’t go to a coach. A sent email doesn’t prove it was read. We can’t promise a coach will reply.",
+  },
+  {
+    q: "Can Riley make up numbers in my email?",
+    a: "Riley can make mistakes. The app checks numbers against your profile, school details and the coach’s words. A draft that fails that check is discarded or replaced with a plain template. Check your marks, grades and dates before you approve any message.",
   },
   {
     q: "Can I use OneCommit if I’m already talking to coaches?",
-    a: "Yes. Add schools you are already contacting to your dashboard and use OneCommit to organize recruiting messages, replies, and additional outreach.",
+    a: "Yes. Save those schools. You can add your own results without emailing anyone. If your account is approved for coach email and you connect Outlook, OneCommit groups new messages it can match by school. It may miss a reply, so keep checking Outlook too.",
   },
   {
     q: "What if a school I want isn’t in the database?",
-    a: "Search by school name or use SmartAdd to describe what you are looking for. Schools outside the current D3 beta dataset may have limited matching detail, so review the available information before adding them to your plan.",
-  },
-  {
-    q: "How many schools should I reach out to?",
-    a: "There is no single number for every athlete. Build a balanced list, review each school, and send only messages you are prepared to personalize and follow up on.",
+    a: "OneScore covers Division III teams for now. Other schools may not show up in the app yet, or may show less detail. You can still look up most colleges in our free college search.",
   },
   {
     q: "Is my data private? Who sees my profile?",
-    a: "Your profile is not a public recruiting page. OneCommit doesn’t sell or rent your data, and coaches only hear from you if you choose to send them an email. We use the service providers listed in our Privacy Policy to operate the product.",
-  },
-  {
-    q: "What sports does OneCommit support?",
-    a: "Right now, OneCommit supports Track & Field, including Cross Country. We are focused on getting this workflow right before expanding to other sports.",
+    a: "Your profile is not a public recruiting page. OneCommit doesn’t sell or rent your data, and coaches only hear from you if you choose to send them an email. To run the app, some data also goes to service providers, including OpenAI for Riley’s AI features and Microsoft for your connected Outlook.",
   },
   {
     q: "What email providers are supported?",
-    a: "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available. Provider availability can change during beta; contact support before planning outreach if Outlook/Microsoft 365 does not work for you.",
+    a: "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available for new connections.",
+  },
+  {
+    q: "What can OneCommit see in Outlook?",
+    a: "Microsoft asks for permission to read, change and send mail across your whole mailbox. OneCommit reads messages to find school conversations. It can save unrelated mail from a school’s email domain. It sends only emails you approve and doesn’t edit, move or delete mail.",
+  },
+  {
+    q: "How do I disconnect my inbox?",
+    a: [
+      "1. Open Settings in the app.",
+      "2. Find your connected email and disconnect it.",
+      "3. Check again. If an address still appears, that inbox is still connected.",
+      "The screens may look a little different in your version. If you can’t find it, email admin@onecommit.us and we’ll help.",
+      "After you disconnect Outlook, OneCommit starts no new reading or sending. An email or check already under way can still finish. Saved messages stay until you delete your account. Remove the permission separately in your Microsoft account.",
+    ].join("\n"),
   },
   {
     q: "How much does OneCommit cost?",
-    a: "Invited core app access is free during the beta; availability depends on beta capacity and a supported app-access path. No paid plan, advisor subscription, or recurring call package is active today. Any future price and terms will be shown before billing can start.",
-  },
-  {
-    q: "How is this different from NCSA or CaptainU?",
-    a: "Traditional services center on a public profile and passive discovery, and the largest of them does not publish a price at all \u2014 it asks you to book a call to find out. OneCommit is built around the athlete taking action: building a school list, sending outreach from their own email, and tracking replies in one workspace. We will show our price before anyone is asked to pay.",
-  },
-  {
-    q: "I have a question or need help. How do I get support?",
-    a: "Email us at admin@onecommit.us. You can also use the in-app help section.",
+    a: "OneCommit is free during the beta if you’re invited. No paid plan is active today. Any future price and terms will be shown before billing can start. Coach email is on for approved accounts only.",
   },
 ]
+
+/** The first questions a new visitor asks. The home page shows these five and links to /faq for the rest. */
+export const homeFaq = [
+  "What is OneCommit and who is it for?",
+  "How does the school matching work?",
+  "Does Riley send emails without me?",
+  "Can I email coaches during the beta?",
+  "How much does OneCommit cost?",
+].map((q) => faqData.find((item) => item.q === q)!)

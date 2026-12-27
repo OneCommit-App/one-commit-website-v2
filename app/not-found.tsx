@@ -1,10 +1,18 @@
 import Link from "next/link"
+import { pageMetadata } from "@/lib/page-metadata"
 import { ArrowRight, LifeBuoy } from "lucide-react"
 import FooterSection from "@/components/footer-section"
 import { eyebrow, lede } from "@/components/home/tokens"
 import PublicHeader from "@/components/public-header"
 import RouteShell from "@/components/routes/route-shell"
 import { h1 } from "@/components/routes/tokens"
+
+export const metadata = pageMetadata({
+  title: "Page not found",
+  description: "The page could not be found. Return to OneCommit or contact support.",
+  path: "/",
+  index: false,
+})
 
 export default function NotFound() {
   return (

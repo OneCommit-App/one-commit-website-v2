@@ -1,42 +1,48 @@
 #!/usr/bin/env node
 
-import dns from "node:dns/promises"
 import { readFile } from "node:fs/promises"
-import {
-  assertValidDownloadUrl,
-  isAllowedDownloadHost,
-} from "./download-url-rules.mjs"
+import { coachVariant } from "../lib/public-events.ts"
+import { verifyStoreLanding, storeActions, requireStoreActions } from "./store-landing.mjs"
+import { smokeOptions } from "./smoke-options.mjs"
 
-const args = new Set(process.argv.slice(2))
-const getArgValue = (name, fallback) => {
-  const prefix = `${name}=`
-  const match = process.argv.slice(2).find((arg) => arg.startsWith(prefix))
-  return match ? match.slice(prefix.length) : fallback
-}
-
-const baseUrl = getArgValue("--base", process.env.WEBSITE_SMOKE_BASE_URL || "https://www.onecommit.us")
-const apexUrl = getArgValue("--apex", process.env.WEBSITE_SMOKE_APEX_URL || "https://onecommit.us")
-const canonicalOrigin = getArgValue(
-  "--canonical-origin",
-  process.env.WEBSITE_SMOKE_CANONICAL_ORIGIN || new URL(baseUrl).origin
-).replace(/\/+$/, "")
-const skipApex = args.has("--skip-apex") || process.env.WEBSITE_SMOKE_SKIP_APEX === "1"
-const skipDownload = args.has("--skip-download") || process.env.WEBSITE_SMOKE_SKIP_DOWNLOAD === "1"
+const { baseUrl, apexUrl, canonicalOrigin, skipApex, skipDownload, request } =
+  smokeOptions(process.argv.slice(2), process.env)
 const downloadRunbook = "docs/download-production-runbook.md"
 const campaignDraftPath = new URL("../docs/coach-team-campaign.md", import.meta.url)
 const campaignAttributionPath = new URL("../components/coach-campaign-attribution.tsx", import.meta.url)
 
 const routeChecks = [
   { path: "/", typeIncludes: "text/html" },
+  { path: "/explore", typeIncludes: "text/html" },
   { path: "/download", typeIncludes: "text/html" },
+  { path: "/pricing", typeIncludes: "text/html" },
   { path: "/coaches", typeIncludes: "text/html" },
   { path: "/schools", typeIncludes: "text/html" },
   { path: "/athletic-programs", typeIncludes: "text/html" },
   { path: "/parents", typeIncludes: "text/html" },
   { path: "/support", typeIncludes: "text/html" },
   { path: "/about", typeIncludes: "text/html" },
+  { path: "/delete-account", typeIncludes: "text/html" },
   { path: "/privacy", typeIncludes: "text/html" },
   { path: "/terms", typeIncludes: "text/html" },
+  { path: "/riley", typeIncludes: "text/html" },
+  { path: "/how-it-works", typeIncludes: "text/html" },
+  { path: "/faq", typeIncludes: "text/html" },
+  { path: "/guides", typeIncludes: "text/html" },
+  { path: "/guides/email-a-college-coach", typeIncludes: "text/html" },
+  { path: "/guides/when-coaches-can-contact-you", typeIncludes: "text/html" },
+  { path: "/guides/how-fast-do-you-need-to-be", typeIncludes: "text/html" },
+  { path: "/guides/what-coach-replies-mean", typeIncludes: "text/html" },
+  { path: "/guides/recruiting-timeline", typeIncludes: "text/html" },
+  { path: "/guides/track-scholarships", typeIncludes: "text/html" },
+  { path: "/guides/cross-country", typeIncludes: "text/html" },
+  { path: "/guides/events/sprints", typeIncludes: "text/html" },
+  { path: "/guides/events/hurdles", typeIncludes: "text/html" },
+  { path: "/guides/events/middle-distance", typeIncludes: "text/html" },
+  { path: "/guides/events/distance", typeIncludes: "text/html" },
+  { path: "/guides/events/jumps", typeIncludes: "text/html" },
+  { path: "/guides/events/throws", typeIncludes: "text/html" },
+  { path: "/guides/events/combined-events", typeIncludes: "text/html" },
   { path: "/robots.txt", typeIncludes: "text/plain" },
   { path: "/sitemap.xml", typeIncludes: "application/xml" },
   { path: "/opengraph-image", typeIncludes: "image/png" },
@@ -45,15 +51,36 @@ const routeChecks = [
 
 const canonicalPaths = [
   "/",
+  "/explore",
   "/download",
+  "/pricing",
   "/coaches",
   "/schools",
   "/athletic-programs",
   "/parents",
   "/support",
   "/about",
+  "/delete-account",
   "/privacy",
   "/terms",
+  "/riley",
+  "/how-it-works",
+  "/faq",
+  "/guides",
+  "/guides/email-a-college-coach",
+  "/guides/when-coaches-can-contact-you",
+  "/guides/how-fast-do-you-need-to-be",
+  "/guides/what-coach-replies-mean",
+  "/guides/recruiting-timeline",
+  "/guides/track-scholarships",
+  "/guides/cross-country",
+  "/guides/events/sprints",
+  "/guides/events/hurdles",
+  "/guides/events/middle-distance",
+  "/guides/events/distance",
+  "/guides/events/jumps",
+  "/guides/events/throws",
+  "/guides/events/combined-events",
 ]
 const publicPages = canonicalPaths
 
@@ -66,13 +93,13 @@ const fail = (message, details = {}) => {
 const asUrl = (path, base = baseUrl) => new URL(path, base).href
 
 async function fetchText(url, options = {}) {
-  const response = await fetch(url, options)
+  const response = await request(url, options)
   const text = await response.text()
   return { response, text }
 }
 
 async function checkApexRedirect() {
-  const response = await fetch(apexUrl, { redirect: "manual" })
+  const response = await request(apexUrl, { redirect: "manual" })
   const location = response.headers.get("location")
   const expected = new URL(baseUrl)
 
@@ -91,7 +118,7 @@ async function checkRoutes() {
   for (const check of routeChecks) {
     const url = asUrl(check.path)
     const started = Date.now()
-    const response = await fetch(url, { redirect: "manual" })
+    const response = await request(url, { redirect: "manual" })
     const bytes = Buffer.byteLength(await response.arrayBuffer())
     const contentType = response.headers.get("content-type") || ""
 
@@ -139,7 +166,7 @@ function extractPageMetadata(html) {
 }
 
 async function checkLegacyWaitlistRedirect() {
-  const response = await fetch(asUrl("/waitlist"), { redirect: "manual" })
+  const response = await request(asUrl("/waitlist"), { redirect: "manual" })
   const location = response.headers.get("location")
 
   if (![301, 302, 307, 308].includes(response.status)) {
@@ -150,7 +177,8 @@ async function checkLegacyWaitlistRedirect() {
     })
   }
 
-  if (!location || new URL(location, baseUrl).pathname !== "/download") {
+  const target = location && new URL(location, baseUrl)
+  if (!target || target.origin !== new URL(baseUrl).origin || target.pathname !== "/download") {
     fail("Legacy waitlist route does not point at /download", {
       status: response.status,
       location,
@@ -172,6 +200,16 @@ async function checkCanonicalArtifacts() {
     fail("Robots sitemap points at the wrong canonical host", {
       expected: expectedSitemap,
     })
+  }
+
+  // Every advertised page must be checked for both its response and its
+  // canonical metadata. An added sitemap entry must not silently escape smoke.
+  const pages = routeChecks.filter(check => check.typeIncludes === "text/html").map(check => check.path)
+  const entries = sitemap.match(/<loc>[\s\S]*?<\/loc>/g) ?? []
+  if (new Set(canonicalPaths).size !== canonicalPaths.length ||
+      entries.length !== canonicalPaths.length || pages.length !== canonicalPaths.length ||
+      !canonicalPaths.every(path => pages.includes(path))) {
+    fail("Sitemap, public route checks and canonical checks must cover the same pages")
   }
 
   for (const path of canonicalPaths) {
@@ -222,10 +260,6 @@ async function checkCanonicalArtifacts() {
   console.log(`ok canonical artifacts: robots and sitemap advertise ${expectedOrigin}`)
 }
 
-function extractHrefValues(html) {
-  return [...html.matchAll(/\shref="([^"]+)"/g)].map((match) => match[1])
-}
-
 function anchorTextByFunnelSource(html, source) {
   const anchor = (html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || []).find(
     (tag) => htmlAttribute(tag, "data-funnel-source") === source
@@ -242,37 +276,9 @@ function anchorTextByFunnelSource(html, source) {
     .trim()
 }
 
-function normalizeHref(href) {
-  try {
-    return new URL(href, baseUrl)
-  } catch {
-    return null
-  }
-}
-
-function validateExternalDownloadUrl(url) {
-  if (!url || url.protocol !== "https:") return false
-
-  const marketingHosts = new Set(["www.onecommit.us", "onecommit.us"])
-  if (marketingHosts.has(url.hostname)) return false
-
-  if (!isAllowedDownloadHost(url.hostname)) {
-    return false
-  }
-
-  try {
-    return assertValidDownloadUrl({ key: "download CTA href", value: url.href })
-  } catch (error) {
-    error.details = {
-      ...(error.details || {}),
-      runbook: downloadRunbook,
-    }
-    throw error
-  }
-}
-
 async function checkDownloadLinks() {
   const discovered = new Map()
+  const actionsByPage = new Map()
   const renderedPages = new Map()
   const renderedPageMarkup = new Map()
 
@@ -285,12 +291,9 @@ async function checkDownloadLinks() {
     renderedPages.set(path, text.toLowerCase())
     renderedPageMarkup.set(path, text)
 
-    for (const href of extractHrefValues(text)) {
-      const url = normalizeHref(href)
-      const downloadUrl = validateExternalDownloadUrl(url)
-      if (!downloadUrl) continue
-      discovered.set(downloadUrl.href, { path, hostname: downloadUrl.hostname })
-    }
+    const actions = storeActions(text, path)
+    actionsByPage.set(path, actions)
+    for (const href of actions.values()) discovered.set(href, path)
   }
 
   if (discovered.size === 0) {
@@ -299,8 +302,8 @@ async function checkDownloadLinks() {
         path: "/",
         required: [
           "request access",
-          "capacity-limited beta invitations",
-          "supported app-access path",
+          "free during the beta",
+          "coach email access is limited",
         ],
         forbidden: ["free app access", "beta app access", "start the recruiting workspace"],
       },
@@ -308,8 +311,8 @@ async function checkDownloadLinks() {
         path: "/download",
         required: [
           "request beta access",
-          "public download links are not available yet",
-          "invitations depend on capacity and a supported app-access path",
+          "there’s no public download yet",
+          "we’re letting people in as we have room",
         ],
         forbidden: [
           "get app access",
@@ -321,10 +324,10 @@ async function checkDownloadLinks() {
         path: "/about",
         required: [
           "request access",
-          "public app download links are not configured yet",
-          "ask about current beta availability",
+          "there’s no public download yet",
+          "ask for an invite",
         ],
-        forbidden: ["currently configured download path"],
+        forbidden: ["tap get the app to download it"],
       },
     ]
 
@@ -379,15 +382,14 @@ async function checkDownloadLinks() {
     fail("About page does not reflect the configured download state", { path: "/about" })
   }
 
-  for (const [href, details] of discovered) {
+  requireStoreActions(actionsByPage)
+  for (const [href, path] of discovered) {
     try {
-      await dns.lookup(details.hostname)
+      await verifyStoreLanding(href, request)
     } catch (error) {
-      fail("App download host did not resolve", {
-        url: href,
-        hostname: details.hostname,
-        page: details.path,
-        code: error.code,
+      fail("App download landing check failed", {
+        hostname: new URL(href).hostname,
+        path,
         message: error.message,
         runbook: downloadRunbook,
       })
@@ -434,45 +436,66 @@ async function checkHonestMarketingClaims() {
       path: "/",
       required: [
         "onescore",
-        "riley-guided voice onboarding",
+        "riley-guided setup",
         "d3-focused",
         "coach_page_click",
         "audience_page_click",
-        "free, capacity-limited beta",
-        "one athlete-owned workflow. three ways to support it.",
+        "free during the beta",
+        "helping an athlete?",
       ],
-      forbidden: ["typed onboarding", "typed setup", "manual entry", "enter them yourself"],
+      // These used to forbid typed setup, which guarded a voice claim the app never
+      // shipped. They now guard the reverse:
+      // no voice, no results-site import, no timed brief, no paid plan before one is active.
+      forbidden: [
+        "voice onboarding",
+        "spoken intake",
+        "answer out loud",
+        "import from milesplit",
+        "8 min",
+        "recruiting pass",
+        "capacity-limited beta",
+      ],
     },
     {
       path: "/about",
       required: [
-        "a recruiting workflow built around the athlete",
-        "evidence before certainty",
-        "beta access is capacity-dependent",
+        "built for athletes who have to make the first move",
+        "we say what we don’t know",
+        "the beta has limited room",
         "outlook/microsoft 365 is currently the only inbox option offered in the beta app",
         "data-funnel-source=\"about_contact\"",
       ],
       forbidden: ["customer", "testimonial", "guaranteed placement", "free forever"],
     },
     {
+      path: "/pricing",
+      required: [
+        "free during the beta", "there is no paid plan",
+        "before anything can be billed", "coach email access is limited",
+        "nothing sends until you review and approve it",
+        "outlook/microsoft 365 is currently the only inbox option offered in the beta app",
+      ],
+      forbidden: ["voice", "advisor", "unlimited", "guarantee", "free forever", "recruiting pass", "monthly subscription", "3 coach emails"],
+    },
+    {
+      path: "/delete-account",
+      required: ["delete in the app", "mailto:privacy@onecommit.us", "a few limited records can remain"],
+      forbidden: ["within 3 months", "active subscription", "recruiting pass"],
+    },
+    {
       path: "/coaches",
       required: [
-        // Was "d3-focused onescore", which stopped existing when #39 moved the D3
-        // qualifier off the product and onto the dataset ("OneScore guidance across
-        // the current D3 beta dataset"). The assertion's job is to prove these pages
-        // still name the scope rather than implying equal coverage across divisions,
-        // so it pins the scope, not the old phrasing. /athletic-programs words the
-        // surrounding sentence differently again, which is why the pin is the two
-        // words all three share.
-        "d3 beta dataset",
-        "athlete-owned accounts",
+        // These pages have to name the scope rather than imply equal coverage
+        // across divisions, so the pin is the scope all three share.
+        "division iii",
+        "each athlete has their own account",
         "mailto:admin@onecommit.us",
         "coach_interest_click",
         'data-campaign-attribution="coach_outreach_email"',
-        "supported connected inbox",
+        "on approved accounts",
         "no coach or administrator dashboard",
         "no roster monitoring or team reporting",
-        "parent or guardian before creating an account",
+        "need a parent or guardian’s permission to sign up",
         "a coach invitation does not replace that permission",
         'aria-label="back to athlete site"',
         'href="#main-content"',
@@ -490,11 +513,11 @@ async function checkHonestMarketingClaims() {
     {
       path: "/schools",
       required: [
-        "d3 beta dataset",
-        "athlete-owned accounts",
+        "division iii",
+        "each athlete has their own account",
         "mailto:admin@onecommit.us?subject=onecommit%20school%20pilot",
         "pilot_interest_click",
-        "supported connected inbox",
+        "on approved accounts",
         "no school administrator dashboard",
         "no roster import, surveillance, or reporting",
         "an adult pilot conversation does not replace that permission",
@@ -507,11 +530,11 @@ async function checkHonestMarketingClaims() {
     {
       path: "/athletic-programs",
       required: [
-        "d3 beta dataset",
-        "athlete-owned accounts",
+        "division iii",
+        "each athlete has their own account",
         "mailto:admin@onecommit.us?subject=onecommit%20athletic%20program%20pilot",
         "pilot_interest_click",
-        "supported connected inbox",
+        "on approved accounts",
         "no program dashboard or staff accounts",
         "no roster management or team analytics",
         "an adult pilot conversation does not replace that permission",
@@ -600,15 +623,20 @@ async function checkCoachCampaignContract() {
   for (const href of campaignUrls) {
     const url = new URL(href)
     const content = url.searchParams.get("utm_content")
+    // Check the actual client parser without mounting analytics. Draft links
+    // must contain only the four campaign parameters, with no tracking suffix.
+    const campaign = coachVariant(url.search)
     if (
-      url.pathname !== "/coaches" ||
+      url.pathname !== "/coaches" || url.hash || url.searchParams.size !== 4 ||
+      campaign?.source !== "coach_outreach_email_" + content ||
+      campaign.sessionKey !== "onecommit:coach-campaign:coach_beta:" + content ||
       url.searchParams.get("utm_source") !== "coach_outreach" ||
       url.searchParams.get("utm_medium") !== "email" ||
       url.searchParams.get("utm_campaign") !== "coach_beta" ||
       !content ||
       !requiredContent.delete(content)
     ) {
-      fail("Coach campaign URL does not match the approved attribution contract", { href })
+      fail("Coach campaign URL does not match the approved attribution contract")
     }
   }
 
@@ -644,10 +672,11 @@ async function checkCoachCampaignContract() {
 
   const attributionFragments = [
     'track("coach_page_click"',
-    'campaignSource = "coach_outreach"',
-    'campaignMedium = "email"',
-    'campaignName = "coach_beta"',
-    '"workflow_interview", "team_invitation"',
+    'import { coachVariant } from "@/lib/public-events"',
+    "coachVariant(window.location.search)",
+    "sessionStorage.getItem(sessionKey)",
+    'sessionStorage.setItem(sessionKey, "1")',
+    'destination: "/coaches"',
   ]
   for (const fragment of attributionFragments) {
     if (!attributionSource.includes(fragment)) {
@@ -661,7 +690,7 @@ async function checkCoachCampaignContract() {
 async function main() {
   console.log(`smoke base: ${baseUrl}`)
   if (skipApex) {
-    console.log("skip apex redirect: --skip-apex")
+    console.log("skip apex redirect: local preview or --skip-apex")
   } else {
     await checkApexRedirect()
   }
@@ -673,10 +702,6 @@ async function main() {
   await checkHonestMarketingClaims()
   await checkAudiencePageSemantics()
   if (skipDownload) {
-    const hostname = new URL(baseUrl).hostname
-    if (hostname === "onecommit.us" || hostname === "www.onecommit.us") {
-      fail("Download-link gate cannot be skipped on the production host", { baseUrl })
-    }
     console.log("skip download-link gate: --skip-download on non-production host")
   } else {
     await checkDownloadLinks()

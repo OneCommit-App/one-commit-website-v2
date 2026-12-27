@@ -36,9 +36,9 @@ test("B2B audience data stays limited to the truthful athlete-owned pilot", asyn
     'pilotHref("OneCommit coach pilot"',
     'pilotHref("OneCommit school pilot"',
     'pilotHref("OneCommit athletic program pilot"',
-    "Athlete-owned accounts and profile review",
-    "current D3 beta dataset",
-    "supported connected inbox",
+    "An account that belongs to the athlete",
+    "OneScore covers Division III for now.",
+    "sent from the athlete’s own Outlook, on approved accounts",
     "No coach or administrator dashboard",
     "No school administrator dashboard",
     "No program dashboard or staff accounts",
@@ -72,8 +72,8 @@ test("shared audience page exposes real athlete screens and accessible interacti
   const combined = `${page}\n${nav}\n${boundaries}`
 
   for (const fragment of [
-    'src="/app/pipeline.png"',
-    'src="/app/riley.png"',
+    'src="/tour/try-time.webp"',
+    'src="/tour/reply.webp"',
     'id="main-content"',
     'href="#main-content"',
     'aria-label="Audience pages"',
@@ -82,7 +82,7 @@ test("shared audience page exposes real athlete screens and accessible interacti
     "focus-visible:ring-2",
     "min-[260px]:inline",
     "min-[240px]:pt-52",
-    "Capacity-dependent beta",
+    "Beta invites as we have room",
     "A conversation is not an invitation",
   ]) {
     assert.ok(combined.includes(fragment), `missing shared audience contract: ${fragment}`)
@@ -115,7 +115,8 @@ test("homepage, footer, sitemap, and smoke gate make every audience route discov
   ])
 
   assert.ok(home.includes("<AudienceChooser />"))
-  assert.ok(home.includes("Supported connected inbox"))
+  assert.ok(home.includes("The beta supports Outlook and Microsoft 365."))
+  assert.ok(home.includes("We turn on coach email one account at a time."))
   assert.ok(!home.includes("Gmail and Outlook messages from you"))
 
   for (const path of ["/coaches", "/schools", "/athletic-programs"]) {
@@ -136,7 +137,8 @@ test("homepage, footer, sitemap, and smoke gate make every audience route discov
 
 test("public product surfaces do not promise inbox providers the app does not currently offer", async () => {
   const paths = await publicProductSourcePaths()
-  const productCopy = (await Promise.all(paths.map(source))).join("\n")
+  const sources = await Promise.all(paths.map(source))
+  const productCopy = sources.join("\n")
 
   for (const path of [
     "app/page.tsx",
@@ -170,7 +172,7 @@ test("public product surfaces do not promise inbox providers the app does not cu
   assert.doesNotMatch(
     copyWithoutApprovedGmailBoundary,
     /\bgmail\b/i,
-    "Gmail may appear in public product copy only as the explicit unavailability boundary",
+    "Gmail may appear only in the unavailability boundary",
   )
   assert.doesNotMatch(
     productCopy,

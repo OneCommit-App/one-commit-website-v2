@@ -30,6 +30,7 @@ jobs:
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
+      SHOOT_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v4
 
@@ -46,14 +47,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: node scripts/check-env.mjs --env-file=.env.example
+      - run: node --test scripts/download-url-rules.test.mjs
       - run: node --test scripts/security-headers.test.mjs
+      - run: node --test scripts/pricing-page.test.mjs
       - run: node --test scripts/b2b-claims.test.mjs
       - run: node --test scripts/privacy-disclosures.test.mjs
+      - run: node --test scripts/seo-a11y.test.mjs scripts/structured-data.test.mjs scripts/check-copy.test.mjs scripts/shoot/*.test.mjs scripts/performance/*.test.mjs
+      - run: node --test scripts/guides.test.mjs
+      - run: pnpm check:copy
       - run: pnpm audit --prod
       - run: pnpm build
+      - run: node --test scripts/beta-request.test.mjs
       - run: node scripts/canonical-host.test.mjs
       - run: node scripts/public-shell.test.mjs
       - run: node scripts/home-ssr.test.mjs
+      - run: pnpm shoot
       - run: node scripts/download-states.test.mjs
 
   production-smoke:

@@ -26,9 +26,10 @@ export const proseDark = "max-w-[62ch] text-pretty text-[17px] leading-[1.65] te
 export const textLink =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full text-[15px] font-semibold text-green transition-colors hover:text-green-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-mid focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
 
-/** Inline link inside a paragraph: underlined, 24px minimum target. */
+/** Inline link inside a paragraph: underlined, 24px minimum target. The margin cancels the padding,
+    so the target and focus ring keep their size and a comma still sits against the last letter. */
 export const inlineLink =
-  "inline-flex min-h-6 items-center rounded-sm px-0.5 font-medium text-green underline decoration-green/30 underline-offset-[3px] transition-colors hover:text-green-mid hover:decoration-green-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-mid"
+  "inline-flex min-h-6 items-center rounded-sm px-0.5 -mx-0.5 font-medium text-green underline decoration-green/30 underline-offset-[3px] transition-colors hover:text-green-mid hover:decoration-green-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-mid"
 
 /** Rounded icon dot used at the head of list rows. */
 export const iconDot = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-soft text-green"

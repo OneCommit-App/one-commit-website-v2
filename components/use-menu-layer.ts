@@ -1,26 +1,56 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
 
-/**
- * Makes an open mobile menu behave like a layer rather than page content: Escape
- * closes it, and the document stops scrolling behind it. Neither header had either,
- * so the page scrolled under an open menu and the X was the only way out.
- */
-export function useMenuLayer(open: boolean, close: () => void) {
+/** Both headers share focus, scroll locking and the desktop breakpoint. */
+export function useMenuLayer() {
+  const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
-    if (!open) return
+    const checkScroll = () => setScrolled(window.scrollY > 12)
+    checkScroll()
+    window.addEventListener("scroll", checkScroll, { passive: true })
+    return () => window.removeEventListener("scroll", checkScroll)
+  }, [])
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+  useEffect(() => {
+    const button = trigger.current
+    if (!open || !button) return
+    const wide = window.matchMedia("(min-width: 900px)")
+    const closeOnResize = () => {
+      if (wide.matches) setOpen(false)
     }
-    const previousOverflow = document.body.style.overflow
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false)
+        button.focus()
+        return
+      }
+      if (event.key !== "Tab") return
+      const panel = document.getElementById(button.getAttribute("aria-controls") ?? "")
+      const links = panel?.querySelectorAll("a[href]")
+      if (!links?.length) return
+      const last = links[links.length - 1] as HTMLElement
+      if (event.shiftKey && document.activeElement === button) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        button.focus()
+      }
+    }
+    const previous = document.body.style.overflow
     document.body.style.overflow = "hidden"
     document.addEventListener("keydown", onKeyDown)
-
+    wide.addEventListener("change", closeOnResize)
     return () => {
+      document.body.style.overflow = previous
       document.removeEventListener("keydown", onKeyDown)
-      document.body.style.overflow = previousOverflow
+      wide.removeEventListener("change", closeOnResize)
     }
-  }, [open, close])
+  }, [open])
+
+  return { open, setOpen, trigger, frosted: scrolled || open }
 }

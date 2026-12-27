@@ -1,7 +1,10 @@
 "use client"
 
 import type React from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { track } from "@vercel/analytics"
+import { publicDestination } from "@/lib/public-events"
 import {
   externalLinkProps,
   hasConfiguredDownloadUrl,
@@ -14,17 +17,6 @@ type DownloadLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
   analyticsSource?: string
 }
 
-function getDestination(href: string, isFallback: boolean) {
-  if (isFallback) return "download_fallback"
-  if (href.startsWith("/")) return href
-
-  try {
-    return new URL(href).hostname
-  } catch {
-    return "unknown"
-  }
-}
-
 export default function DownloadLink({
   href = primaryDownloadUrl,
   fallbackLabel = "Request Beta Access",
@@ -33,6 +25,7 @@ export default function DownloadLink({
   onClick,
   ...props
 }: DownloadLinkProps) {
+  const pathname = usePathname()
   const isDefaultFallback = !hasConfiguredDownloadUrl && href === primaryDownloadUrl
 
   function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -42,7 +35,7 @@ export default function DownloadLink({
     try {
       track("download_click", {
         source: analyticsSource,
-        destination: getDestination(href, isDefaultFallback),
+        destination: isDefaultFallback ? "download_fallback" : publicDestination(href),
         configured: hasConfiguredDownloadUrl ? "true" : "false",
       })
     } catch {
@@ -50,9 +43,16 @@ export default function DownloadLink({
     }
   }
 
+  // Move between our own pages without a full reload. The link isn't fetched until it's tapped.
+  // Links within a page ("#...") stay plain so keyboard focus moves. So do links on the home page,
+  // where a full page load lets Back return to the example as it was.
+  const internal = href.startsWith("/") && pathname !== "/"
+  const Anchor = internal ? Link : "a"
+
   return (
-    <a
+    <Anchor
       href={href}
+      {...(internal ? { prefetch: false } : {})}
       onClick={handleClick}
       data-funnel-event="download_click"
       data-funnel-source={analyticsSource}
@@ -60,6 +60,6 @@ export default function DownloadLink({
       {...props}
     >
       {isDefaultFallback ? fallbackLabel : children}
-    </a>
+    </Anchor>
   )
 }

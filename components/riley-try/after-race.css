@@ -1,0 +1,23 @@
+/* After a new best. A quiet disclosure under the evidence line: mint marks
+   the control, amber stays Riley's, and the paper gets no new card. */
+.rt-after {margin-top:4px;}
+.rt-evidence.rt-why + .rt-after {margin-left:28px;}
+.rt-after summary {display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;min-height:44px;
+  color:var(--leaf);font-size:14px;font-weight:600;line-height:1.3;list-style:none;
+  scroll-margin-block:max(76px,4.75rem) 16px;}
+.rt-after summary::-webkit-details-marker {display:none;}
+.rt-after summary:hover {text-decoration:underline;text-underline-offset:4px;}
+.rt-after[open] summary svg {transform:rotate(180deg);}
+.rt-after-body {padding:2px 0 14px;color:#d5e8df;font-size:14px;line-height:1.5;text-wrap:pretty;}
+.rt-after-body p+p,.rt-after-body blockquote+p {margin-top:7px;}
+.rt-after-body strong {color:var(--leaf);font-weight:620;}
+.rt-after-body blockquote {margin:5px 0 0;padding-left:12px;border-left:2px solid var(--leaf);color:var(--ice);font-weight:520;}
+.rt-after-body p.rt-after-label {margin-top:14px;color:var(--hint);}
+.rt-after-add {color:var(--ice);font-weight:520;}
+@media(prefers-reduced-motion:no-preference) {
+  .rt-after summary svg {transition:transform .16s ease-out;}
+  .rt-after[open] .rt-after-body {animation:rt-settle .18s ease-out;}
+}
+@media(forced-colors:active) {
+  .rt-after-body blockquote {border-color:CanvasText;}
+}

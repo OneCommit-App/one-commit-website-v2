@@ -2,9 +2,7 @@
 
 import fs from "node:fs"
 import {
-  appStoreIdKey,
-  assertValidAppStoreId,
-  assertValidDownloadUrl,
+  validateDownloadConfig,
   downloadKeys,
 } from "./download-url-rules.mjs"
 
@@ -50,24 +48,10 @@ const envValues = {
   ...(envFile ? parseEnvFile(envFile) : {}),
 }
 
-function readConfiguredDownloadUrls() {
-  return downloadKeys
-    .map((key) => ({ key, value: envValues[key]?.trim() || "" }))
-    .filter((entry) => entry.value)
-}
-
-function checkAppStoreId() {
-  const value = envValues[appStoreIdKey]?.trim()
-  if (!value) return null
-
-  return assertValidAppStoreId(value)
-}
-
 try {
-  const configured = readConfiguredDownloadUrls()
-  if (configured.length === 0) {
+  const { urls, appStoreId } = validateDownloadConfig(envValues)
+  if (urls.length === 0) {
     if (allowsMissingDownloadUrl) {
-      checkAppStoreId()
       console.log("ok website env: example file leaves app download URLs empty")
       process.exit(0)
     }
@@ -77,14 +61,15 @@ try {
     })
   }
 
-  const hosts = configured.map((entry) => assertValidDownloadUrl(entry).hostname)
-  const appStoreId = checkAppStoreId()
+  const hosts = urls.map((url) => url.hostname)
   const appStoreSuffix = appStoreId ? `, app-store-id ${appStoreId}` : ""
   console.log(`ok website env: ${hosts.join(", ")}${appStoreSuffix}`)
 } catch (error) {
   console.error(`website env check failed: ${error.message}`)
   if (error.details && Object.keys(error.details).length > 0) {
-    console.error(JSON.stringify(error.details, null, 2))
+    // Keep accidental credentials and private invite codes out of logs.
+    const { value, ...safeDetails } = error.details
+    if (Object.keys(safeDetails).length) console.error(JSON.stringify(safeDetails, null, 2))
   }
   process.exitCode = 1
 }
