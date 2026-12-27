@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ const repoRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const nextBin = path.join(repoRoot, "node_modules", "next", "dist", "bin", "next");
 const host = "127.0.0.1";
 
-const [footerSource, headerSource, homeNavSource, tokensSource, downloadSource, supportSource, aboutSource, notFoundSource] = await Promise.all([
+const [footerSource, headerSource, homeNavSource, tokensSource, downloadSource, supportSource, aboutSource, notFoundSource, pricingSource] = await Promise.all([
   readFile(path.join(repoRoot, "components", "footer-section.tsx"), "utf8"),
   readFile(path.join(repoRoot, "components", "public-header.tsx"), "utf8"),
   readFile(path.join(repoRoot, "components", "home", "site-nav.tsx"), "utf8"),
@@ -19,6 +19,7 @@ const [footerSource, headerSource, homeNavSource, tokensSource, downloadSource, 
   readFile(path.join(repoRoot, "app", "support", "page.tsx"), "utf8"),
   readFile(path.join(repoRoot, "app", "about", "page.tsx"), "utf8"),
   readFile(path.join(repoRoot, "app", "not-found.tsx"), "utf8"),
+  readFile(path.join(repoRoot, "app", "pricing", "page.tsx"), "utf8"),
 ]);
 
 async function reservePort() {
@@ -70,11 +71,8 @@ function assertMinimumTarget(anchor, token, message) {
   assert(classes.includes(token), message);
 }
 
-for (const anchor of ["features", "how-it-works", "pricing", "faq"]) {
-  assert(
-    footerSource.includes(`href="/#${anchor}"`),
-    `footer ${anchor} link must work away from the homepage`,
-  );
+for (const href of ["/#features", "/how-it-works", "/faq"]) {
+  assert(footerSource.includes(`href="${href}"`), `footer ${href} link must work away from the homepage`);
 }
 assert.match(footerSource, /href="\/about"[^>]*>About<\/Link>/, "footer must make the About route discoverable");
 assert.doesNotMatch(footerSource, /x\.com\/onecommit|instagram\.com\/onecommit/i, "footer must not publish unverified social accounts");
@@ -94,7 +92,7 @@ assert.match(
   /eventSource="footer_email_primary"[\s\S]{0,320}?className="[^"\n]*\bmin-h-11\b/,
   "footer support email must retain a 44px minimum target",
 );
-for (const label of ["Product", "For teams", "Company"]) {
+for (const label of ["Product", "Company", "Helping an athlete"]) {
   assert.match(
     footerSource,
     new RegExp(`text-xs[^"\\n]*text-white\\/60">${label}<`),
@@ -147,6 +145,7 @@ for (const [name, source] of [
   ["support", supportSource],
   ["about", aboutSource],
   ["not-found", notFoundSource],
+  ["pricing", pricingSource],
 ]) {
   assert.match(source, /<PublicHeader\b/, `${name} must use the shared public header`);
   assert.match(source, /<FooterSection\b/, `${name} must use the shared footer`);
@@ -157,12 +156,12 @@ for (const [name, source] of [
   );
 }
 for (const fragment of [
-  "A recruiting workflow built around the athlete.",
-  "Evidence before certainty",
-  "Beta access is capacity-dependent",
+  "Built for athletes who have to make the first move.",
+  "We say what we don’t know",
+  "The beta has limited room.",
   "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
-  "Public app download links are not configured yet.",
-  "Use the Get the app action for the currently configured download path.",
+  "There’s no public download yet.",
+  "Tap Get the app to download it.",
   'eventSource="about_contact"',
 ]) {
   assert.ok(aboutSource.includes(fragment), `about route is missing trust boundary: ${fragment}`);
@@ -245,11 +244,23 @@ try {
   }
   assert(readyResponse?.ok, `public shell did not become ready:\n${serverOutput}`);
 
+  // Catch drift between the public build and release smoke before dispatch.
+  // The local preview cannot verify the live apex or an external app listing.
+  execFileSync(process.execPath, [
+    "scripts/smoke-production.mjs",
+    `--base=${origin}`,
+    "--canonical-origin=https://www.onecommit.us",
+    "--skip-apex",
+    "--skip-download",
+  ], { cwd: repoRoot, stdio: "inherit" });
+
   const routeCases = [
     { route: "/download", status: 200, response: readyResponse },
     { route: "/support", status: 200 },
     { route: "/about", status: 200 },
+    { route: "/pricing", status: 200 },
     { route: "/privacy", status: 200 },
+    { route: "/delete-account", status: 200 },
     { route: "/terms", status: 200 },
     { route: "/this-page-does-not-exist", status: 404 },
   ];
@@ -278,7 +289,7 @@ try {
     assert(mainStart >= 0 && mainEnd > mainStart, `${route} has an invalid main landmark`);
     assert(footerStart > mainEnd, `${route} footer must follow, not be nested in, main`);
 
-    for (const href of ["/#features", "/#how-it-works", "/#pricing", "/#faq"]) {
+    for (const href of ["/#features", "/how-it-works", "/pricing", "/faq", "/parents"]) {
       assert(html.includes(`href="${href}"`), `${route} footer is missing ${href}`);
     }
     assert(html.includes('href="/about"'), `${route} footer is missing /about`);
@@ -289,7 +300,7 @@ try {
         assertMinimumTarget(anchor, "min-h-11", "/download main actions must each be at least 44px tall");
       }
       assert.match(html, providerBoundary, "/download must render the current inbox boundary");
-      assert.match(html, /Public download links are not available yet\./, "/download must render the no-link disclosure in the default build");
+      assert.match(html, /There’s no public download yet/, "/download must render the no-link disclosure in the default build");
     }
 
     if (route === "/support") {
@@ -308,11 +319,11 @@ try {
     if (route === "/about") {
       assert.match(html, /<title>About \| OneCommit<\/title>/, "/about must render nonduplicated title metadata");
       assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/www\.onecommit\.us\/about"/, "/about must render its canonical URL");
-      assert.match(html, /A recruiting workflow built around the athlete\./, "/about must render its purpose");
-      assert.match(html, /Beta access is capacity-dependent/, "/about must render current beta status");
+      assert.match(html, /Built for athletes who have to make the first move\./, "/about must render its purpose");
+      assert.match(html, /The beta has limited room/, "/about must render current beta status");
       assert.match(html, providerBoundary, "/about must render the current inbox boundary");
-      assert.match(html, /Public app download links are not configured yet\./, "/about must render the no-link boundary in the default build");
-      assert.doesNotMatch(html, /currently configured download path/, "/about must not render configured-link copy in the default build");
+      assert.match(html, /There’s no public download yet\./, "/about must render the no-link boundary in the default build");
+      assert.doesNotMatch(html, /Tap Get the app to download it/, "/about must not render configured-link copy in the default build");
 
       const accountabilityAnchors = mainAnchors(html).filter((anchor) =>
         ["mailto:admin@onecommit.us", "/support", "/privacy", "/terms"].includes(tagAttribute(anchor, "href")),
@@ -320,6 +331,35 @@ try {
       assert.equal(accountabilityAnchors.length, 4, "/about must expose contact, support, privacy, and terms paths");
       for (const anchor of accountabilityAnchors) {
         assertMinimumTarget(anchor, "min-h-11", "/about accountability links must each be at least 44px tall");
+      }
+    }
+
+    if (route === "/delete-account") {
+      assert.match(mainHtml(html), /go to Settings and choose <strong>Delete account<\/strong>/);
+      assert.match(mainHtml(html), /href="mailto:privacy@onecommit.us/);
+      assert.match(mainHtml(html), /href="\/privacy"/);
+      assert.match(mainHtml(html), /A few limited records can remain/);
+      assert.doesNotMatch(mainHtml(html), /within 3 months|Recruiting Pass/i);
+    }
+    if (route === "/pricing") {
+      assert.match(html, /<title>Pricing \| OneCommit<\/title>/, "/pricing must render nonduplicated title metadata");
+      assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/www\.onecommit\.us\/pricing"/, "/pricing must render its canonical URL");
+      assert.doesNotMatch(html, /<meta[^>]*name="robots"[^>]*content="noindex"/, "/pricing must be indexable, not the 404");
+      const plans = html.match(/<section aria-labelledby="plans-heading"[\s\S]*?<\/section>/)?.[0] || "";
+      assert(plans.includes("Free during the beta") && plans.includes("There is no paid plan"), "/pricing must say the beta is free before hydration");
+      assert.doesNotMatch(plans, /style="[^"]*opacity:\s*0/, "/pricing answer must be visible before hydration");
+      assert.doesNotMatch(mainHtml(html), /\$\s*\d|monthly subscription|Plan details coming soon|Recruiting Pass/i);
+      assert.match(mainHtml(html), /before anything can be billed/);
+      assert.match(mainHtml(html), /Coach email access is limited/);
+      assert.match(html, providerBoundary, "/pricing must render the current inbox boundary");
+      const anchors = mainAnchors(html);
+      assert(anchors.length >= 4, "/pricing must keep its access, how-it-works, contact, and policy links");
+      for (const anchor of anchors) {
+        const classes = tagAttribute(anchor, "class").split(/\s+/);
+        assert(
+          classes.includes("min-h-11") || classes.includes("min-h-6"),
+          "/pricing links must each retain their 44px primary or 24px inline target",
+        );
       }
     }
 
@@ -338,7 +378,7 @@ try {
     }
   }
 
-  console.log("public-shell smoke ok: seven utility and recovery routes share visible accessible landmarks");
+  console.log("public-shell smoke ok: " + routeCases.length + " utility and recovery routes share visible accessible landmarks");
 } finally {
   await stopServer(server);
 }

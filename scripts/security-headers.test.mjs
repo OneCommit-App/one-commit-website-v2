@@ -18,7 +18,7 @@ const expectedHeaders = [
   },
   {
     key: "Referrer-Policy",
-    value: "strict-origin-when-cross-origin",
+    value: "strict-origin",
   },
   {
     key: "Permissions-Policy",
@@ -28,7 +28,17 @@ const expectedHeaders = [
 
 test("security headers cover every website route", async () => {
   assert.equal(typeof nextConfig.headers, "function")
-  assert.deepEqual(await nextConfig.headers(), [
+  const routes = await nextConfig.headers()
+  const headers = routes[0].headers
+  const report = headers.find(({ key }) => key === "Content-Security-Policy-Report-Only")
+  const hsts = headers.find(({ key }) => key === "Strict-Transport-Security")
+  assert.equal(hsts?.value, "max-age=63072000")
+  for (const directive of ["default-src 'self'", "script-src 'self'", "frame-ancestors 'none'", "form-action 'self'"]) {
+    assert.ok(report?.value.includes(directive))
+  }
+  assert.doesNotMatch(report.value, /supabase|unsafe-eval|report-uri|report-to/i)
+  const enforced = headers.filter((item) => item !== hsts && item !== report)
+  assert.deepEqual(routes.map((item) => ({ ...item, headers: enforced })), [
     {
       source: "/:path*",
       headers: expectedHeaders,

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata"
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -7,74 +8,48 @@ import FooterSection from "@/components/footer-section";
 import {
   container,
   eyebrow,
-  eyebrowDark,
   h2,
   h2Dark,
   lede,
   pillPrimary,
   pillSecondary,
-  section,
 } from "@/components/home/tokens";
 import PublicHeader from "@/components/public-header";
-import { Reveal, RevealGroup, RevealItem } from "@/components/reveal";
 import RouteShell from "@/components/routes/route-shell";
 import { h1, hero, prose, textLink } from "@/components/routes/tokens";
 import TrackedLink from "@/components/tracked-link";
 import { hasConfiguredDownloadUrl } from "@/lib/download";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description:
-    "Learn why OneCommit is building an athlete-owned track and field recruiting workflow, the principles guiding the product, and what its beta status means today.",
-  alternates: { canonical: "https://www.onecommit.us/about" },
-  openGraph: {
-    title: "About OneCommit",
-    description:
-      "OneCommit is building an athlete-owned track and field recruiting workflow with truthful evidence, deliberate outreach, and clear beta boundaries.",
-    url: "https://www.onecommit.us/about",
-    siteName: "OneCommit",
-    locale: "en_US",
-    type: "website",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "About OneCommit",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About OneCommit",
-    description:
-      "An athlete-owned track and field recruiting workflow with truthful evidence, deliberate outreach, and clear beta boundaries.",
-    images: ["/opengraph-image"],
-  },
-};
+    "Why we’re building OneCommit for high school track and cross country athletes, what we promise and what the beta can and can’t do today.",
+  openGraphTitle: "About OneCommit",
+  path: "/about",
+});
 
-const principles = [
+const promises = [
   {
-    title: "Athlete control",
-    body: "The athlete owns the profile, the school list, and every outreach decision. Nothing sends without the athlete's approval.",
+    title: "You’re in charge",
+    body: "It’s your profile, your school list and your inbox. Nothing sends until you approve it.",
   },
   {
-    title: "Evidence before certainty",
-    body: "OneScore and school context are decision support, not promises. Missing or limited evidence should stay visible instead of becoming false precision.",
+    title: "We say what we don’t know",
+    body: "OneScore helps you compare teams. It can’t tell you what a coach will say. When there isn’t enough data, you’ll see that instead of a guess.",
   },
   {
-    title: "Clear product boundaries",
-    body: "Beta availability, supported inbox providers, and unfinished capabilities should be stated plainly so families can make informed choices.",
+    title: "We say what isn’t ready",
+    body: "Some of this is still being built. The list below is what works today, so your family can decide with the facts.",
   },
 ];
 
 const distributionFact = hasConfiguredDownloadUrl
-  ? "Use the Get the app action for the currently configured download path. Platform availability can vary."
-  : "Public app download links are not configured yet. Request access or email support to ask about current beta availability.";
+  ? "Tap Get the app to download it. It may not be offered on every phone or in every country."
+  : "There’s no public download yet. Ask for an invite, or email us with questions about the beta.";
 
 const betaFacts = [
-  "Beta access is capacity-dependent and requires a supported app-access path.",
-  "Matching is D3-focused. OneCommit does not promise admission, a roster spot, a coach reply, or any recruiting outcome.",
+  "The beta has limited room. We’re letting people in as we can.",
+  "Ranking covers Division III teams. OneCommit does not promise admission, a roster spot, a coach reply, or any recruiting outcome.",
   "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
   distributionFact,
 ];
@@ -84,22 +59,16 @@ export default function AboutPage() {
     <RouteShell>
       <PublicHeader accessSource="about_header" />
       <main id="main-content" tabIndex={-1}>
-        {/* Hero: purpose on the left, the athlete's own profile screen on the right. */}
-        <section
-          aria-labelledby="about-heading"
-          className={`${hero} oc-wash relative overflow-x-clip`}
-        >
+        <section aria-labelledby="about-heading" className={`${hero} oc-wash relative overflow-x-clip`}>
           <div className="mx-auto grid w-full max-w-[1200px] items-center gap-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
             <div>
               <p className={eyebrow}>About OneCommit</p>
               <h1 id="about-heading" className={`mt-5 ${h1}`}>
-                A recruiting workflow built around the athlete.
+                Built for athletes who have to make the first move.
               </h1>
               <p className={`mt-6 max-w-xl ${lede}`}>
-                We are building OneCommit for high school track and field
-                athletes who need a clearer way to organize their profile,
-                evaluate school matches, and manage recruiting
-                outreach from their own account.
+                Some athletes hear from coaches every week. Most don’t. OneCommit is for high school track and cross
+                country athletes who need to find the right teams and write first.
               </p>
               <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
                 <DownloadLink analyticsSource="about_hero" className={`${pillPrimary} group w-full sm:w-auto`}>
@@ -110,6 +79,9 @@ export default function AboutPage() {
                     className="transition-transform duration-300 ease-out-quint group-hover:translate-x-0.5"
                   />
                 </DownloadLink>
+                <Link href="/how-it-works" className={`${pillSecondary} w-full sm:w-auto`}>
+                  See how it works
+                </Link>
               </div>
             </div>
 
@@ -120,122 +92,88 @@ export default function AboutPage() {
               />
               <div className="mx-auto w-[min(260px,70vw)] lg:w-[300px]">
                 <DeviceFrame
-                  src="/app/profile.png"
-                  alt="OneCommit profile screen with a 200m mark, GPA and target prompts, a Riley's Take card, and the OneScore readiness meter"
+                  src="/tour/profile.webp"
+                  alt="Avery’s sample profile shows her 800 m best, grade average, Division III goal, kinesiology and a Midwest preference."
                   priority
-                  sizes="(max-width: 1024px) 260px, 300px"
                 />
+                <p className="mt-4 text-center text-sm text-ink-soft">A sample runner in the iPhone prototype.</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="purpose-heading" className={section}>
-          <div
-            className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20`}
-          >
-            <Reveal>
-              <p className={eyebrow}>Why it exists</p>
-              <h2 id="purpose-heading" className={`mt-4 ${h2}`}>
-                Recruiting creates enough uncertainty already.
+        <section aria-labelledby="purpose-heading" className="border-t border-line px-4 py-16 sm:px-6 lg:py-24">
+          <div className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20`}>
+            <div>
+              <h2 id="purpose-heading" className={h2}>
+                It started with emails nobody answered.
               </h2>
-            </Reveal>
-            <Reveal delay={0.1} className={`space-y-5 ${prose}`}>
+              <figure className="mt-8 border-l-[3px] border-green-mid pl-5">
+                <blockquote className="text-[19px] font-medium leading-[1.5] text-ink">
+                  “I spent weeks Googling coach emails, copy-pasting the same intro letter over and over, and sending
+                  messages into the void. Most never got a reply.”
+                </blockquote>
+                <figcaption className="mt-3 text-[15px] text-ink-soft">Hugh Kopittke, founder</figcaption>
+              </figure>
+            </div>
+            <div className={`space-y-5 ${prose}`}>
               <p>
-                Athletes often have their marks, academics, school research, and
-                coach conversations spread across disconnected tools. OneCommit
-                is intended to make that work easier to inspect and act on
-                without taking control away from the athlete.
+                Recruiting is a lot of small jobs. You look up results, read school websites, find the right coach, write
+                the email and try to remember who wrote back.
               </p>
               <p>
-                The product is decision support. It can help organize evidence
-                and next steps, but it cannot know a coach&apos;s final
-                evaluation or guarantee an outcome.
+                OneCommit keeps all of that in one place. Riley, our AI recruiting coach, compares Division III teams
+                with your marks and writes first drafts. On approved accounts, it helps you answer coaches too.
               </p>
-            </Reveal>
+              <p>
+                You still do the parts that matter. You pick the schools, fix the draft until it sounds like you and
+                decide what to send. The coach and the admissions office decide the rest.
+              </p>
+            </div>
           </div>
         </section>
 
-        <section
-          aria-labelledby="principles-heading"
-          className="oc-band bg-shell px-4 py-24 text-white sm:px-6 lg:py-32"
-        >
+        <section aria-labelledby="principles-heading" className="oc-band bg-shell px-4 py-16 text-white sm:px-6 lg:py-24">
           <div className={container}>
-            <Reveal className="max-w-2xl">
-              <p className={eyebrowDark}>How we build</p>
-              <h2 id="principles-heading" className={`mt-4 ${h2Dark}`}>
-                The principles we use
-              </h2>
-            </Reveal>
-            <RevealGroup className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
-              {principles.map((principle, index) => (
-                <RevealItem
-                  key={principle.title}
-                  className="border-t border-white/15 pt-6"
-                >
-                  <p className="text-[13px] font-semibold tracking-[0.08em] text-mint">
-                    0{index + 1}
-                  </p>
-                  <h3 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] text-white">
-                    {principle.title}
-                  </h3>
-                  <p className="mt-3 text-[16px] leading-relaxed text-white/70">
-                    {principle.body}
-                  </p>
-                </RevealItem>
+            <h2 id="principles-heading" className={h2Dark}>
+              What you can expect from us
+            </h2>
+            <div className="mt-10 grid gap-8 md:grid-cols-3">
+              {promises.map(({ title, body }) => (
+                <div key={title} className="oc-rise border-t border-white/15 pt-6">
+                  <h3 className="text-[22px] font-semibold tracking-[-0.02em] text-white">{title}</h3>
+                  <p className="mt-3 text-[16px] leading-relaxed text-white/70">{body}</p>
+                </div>
               ))}
-            </RevealGroup>
+            </div>
           </div>
         </section>
 
-        <section
-          aria-labelledby="beta-heading"
-          className={`${section} bg-canvas-subtle`}
-        >
-          <div
-            className={`${container} grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-20`}
-          >
-            <Reveal>
-              <p className={eyebrow}>Current status</p>
-              <h2 id="beta-heading" className={`mt-4 ${h2}`}>
-                What beta means today
-              </h2>
-              <p className={`mt-4 max-w-md ${lede}`}>
-                These boundaries are part of the product, not fine print.
-              </p>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <ul className="divide-y divide-line border-y border-line">
-                {betaFacts.map((fact) => (
-                  <li
-                    key={fact}
-                    className="py-5 text-[17px] leading-[1.6] text-ink sm:text-[18px]"
-                  >
-                    {fact}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
+        <section aria-labelledby="beta-heading" className="bg-canvas-subtle px-4 py-16 sm:px-6 lg:py-24">
+          <div className={`${container} grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20`}>
+            <h2 id="beta-heading" className={h2}>
+              Where the beta stands today
+            </h2>
+            <ul className="divide-y divide-line border-y border-line">
+              {betaFacts.map((fact) => (
+                <li key={fact} className="py-5 text-[17px] leading-[1.6] text-ink">
+                  {fact}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section aria-labelledby="accountability-heading" className={section}>
-          {/* Nested, not `${container} max-w-[46rem]` — two max-width utilities in one
-              class string collide and the wider wins on emission order. The rail is the
-              outer box; the measure is the inner one. A bare max-w-3xl here put this
-              band's eyebrow 216px inboard of every other heading on the page. */}
+        <section aria-labelledby="accountability-heading" className="px-4 py-16 sm:px-6 lg:py-24">
           <div className={container}>
-            <Reveal className="w-full max-w-[46rem]">
-              <p className={eyebrow}>Accountability</p>
-              <h2 id="accountability-heading" className={`mt-4 ${h2}`}>
-                Ask us directly.
+            <div className="w-full max-w-[46rem]">
+              <h2 id="accountability-heading" className={h2}>
+                Ask us anything.
               </h2>
               <p className={`mt-4 ${lede}`}>
-                Questions about access, product boundaries, privacy, or account
-                data should have a clear path to a real answer. Email the team
-                or review the policies that govern the service.
+                We’re a small team, and we read what you send. Ask about getting in, your privacy or your account.
               </p>
-              <div className="mt-8 flex flex-wrap gap-x-7 gap-y-1">
+              <div className="mt-6 flex flex-wrap gap-x-7 gap-y-1">
                 <TrackedLink
                   href="mailto:admin@onecommit.us"
                   eventName="support_click"
@@ -255,7 +193,7 @@ export default function AboutPage() {
                   Terms
                 </Link>
               </div>
-            </Reveal>
+            </div>
           </div>
         </section>
       </main>

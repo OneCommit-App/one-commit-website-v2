@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
@@ -8,39 +9,15 @@ import RouteShell from "@/components/routes/route-shell"
 import { h1, hero } from "@/components/routes/tokens"
 import TrackedLink from "@/components/tracked-link"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Support",
   description:
-    "Get help with OneCommit — contact our team, find answers to common questions, or manage app access and account requests.",
-  alternates: { canonical: "https://www.onecommit.us/support" },
-  openGraph: {
-    title: "Support | OneCommit",
-    description:
-      "Contact OneCommit support, find answers to common questions, and get help with app access or account requests.",
-    url: "https://www.onecommit.us/support",
-    siteName: "OneCommit",
-    locale: "en_US",
-    type: "website",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "OneCommit support",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Support | OneCommit",
-    description:
-      "Contact OneCommit support, find answers to common questions, and get help with app access or account requests.",
-    images: ["/opengraph-image"],
-  },
-}
+    "Get help with OneCommit. Email our team, find answers to common questions, or sort out app access and your account.",
+  path: "/support",
+})
 
 const inlineLinkClass =
-  "inline-flex min-h-6 items-center rounded-sm px-0.5 font-medium text-green underline decoration-green/30 underline-offset-[3px] transition-colors hover:text-green-mid hover:decoration-green-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-mid"
+  "inline-flex min-h-6 items-center rounded-sm px-0.5 -mx-0.5 font-medium text-green underline decoration-green/30 underline-offset-[3px] transition-colors hover:text-green-mid hover:decoration-green-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-mid"
 
 const bodyClass = "text-[16px] leading-[1.65] text-ink-soft sm:text-[17px]"
 
@@ -70,19 +47,24 @@ const supportSections = [
       <ul className={`list-disc space-y-3 pl-5 ${bodyClass}`}>
         <li>
           <strong className="font-semibold text-ink">Paid plans:</strong>{" "}
-          {"None are active today. Invited core app access is free during the beta; availability depends on beta capacity and a supported app-access path. Future terms would appear before billing can start."}
+          None are active today. The app is free during the beta if you’re invited, and coach email is on for approved accounts only. Future terms would appear before billing can start. See{" "}
+          <Link href="/pricing" className={inlineLinkClass}>pricing</Link>.
         </li>
         <li>
           <strong className="font-semibold text-ink">Account changes:</strong>{" "}
           {"Email support if you need to change the email tied to your account."}
         </li>
         <li>
-          <strong className="font-semibold text-ink">Future refunds:</strong> If a paid plan becomes available, email <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_refunds" className={inlineLinkClass}>admin@onecommit.us</TrackedLink>{" "}
-          {"within 7 days of a charge and we'll review your request. Refunds are discretionary unless required by law."}
+          <strong className="font-semibold text-ink">Future refunds:</strong>{" "}
+          If a paid plan becomes available, email{" "}
+          <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_refunds" className={inlineLinkClass}>admin@onecommit.us</TrackedLink>{" "}
+          within 7 days of a charge and we’ll review your request. Refunds are discretionary unless required by law. The{" "}
+          <Link href="/terms" className={inlineLinkClass}>Terms</Link> have the details.
         </li>
         <li>
           <strong className="font-semibold text-ink">Delete your account:</strong>{" "}
-          {"Email us to request deletion. We remove personal data subject to legal, security, and operational retention requirements described in the Privacy Policy."}
+          In the app, open Settings and choose Delete account, or follow the{" "}
+          <Link href="/delete-account" className={inlineLinkClass}>account deletion instructions</Link> to request deletion by email.
         </li>
       </ul>
     ),
@@ -91,12 +73,22 @@ const supportSections = [
     heading: "Getting started",
     body: (
       <ol className={`list-decimal space-y-3 pl-5 ${bodyClass}`}>
-        <li>After receiving an invitation, create your beta account.</li>
-        <li>Complete your athlete profile — times, GPA, what you care about in a college.</li>
-        <li>Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.</li>
-        <li>Review your OneScore matches and start reaching out to coaches.</li>
+        <li>After an invitation, enter your birthday and review the Terms and Privacy Policy before signing up. You must be 13 or older. At 13–17, get a parent or guardian’s permission first.</li>
+        <li>Read the app’s AI consent question before you answer it. Then check the times, grades and college preferences in your profile.</li>
+        <li>For new connections, Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.</li>
+        <li>Read each draft and check who it’s going to. We turn on sending one account at a time. If the status is unclear, check your Outlook Sent folder before trying again.</li>
         <li>Use in-app help or email support if access, profile, or inbox setup gets stuck.</li>
       </ol>
+    ),
+  },
+  {
+    heading: "Disconnecting your inbox",
+    body: (
+      <p className={bodyClass}>
+        Open Settings in the app, find your connected email and disconnect it. If an address still appears, that inbox is still connected.
+        Turning Riley off doesn’t disconnect it. The screens may look a little different in your version.
+        If you can’t find it, email us and we’ll help.
+      </p>
     ),
   },
   {
@@ -104,22 +96,22 @@ const supportSections = [
     body: (
       <p className={bodyClass}>
         Most product questions are answered on our{" "}
-        <Link href="/#faq" className={inlineLinkClass}>
+        <Link href="/faq" className={inlineLinkClass}>
           FAQ
         </Link>
-        {". If you can't find what you're looking for, email us at "}
+        {". If you can’t find what you’re looking for, email us at "}
         <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_common_questions" className={inlineLinkClass}>
           admin@onecommit.us
         </TrackedLink>
-        {" and we'll get back to you."}
+        {" and we’ll get back to you."}
       </p>
     ),
   },
   {
-    heading: "Report a bug or request a feature",
+    heading: "Report a bug or ask for a feature",
     body: (
       <p className={bodyClass}>
-        {"We're a small team and we listen. Email "}
+        {"We’re a small team and we listen. Email "}
         <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_bug_report" className={inlineLinkClass}>
           admin@onecommit.us
         </TrackedLink>{" "}
@@ -131,7 +123,7 @@ const supportSections = [
     heading: "Privacy & data",
     body: (
       <p className={bodyClass}>
-        {"We take privacy seriously. We don't sell or rent your profile, outreach, or coach replies. Read our full "}
+        {"We take privacy seriously. We don’t sell or rent your profile, outreach, or coach replies. Read our full "}
         <Link href="/privacy" className={inlineLinkClass}>
           Privacy Policy
         </Link>{" "}
@@ -153,7 +145,7 @@ export default function SupportPage() {
               How can we help?
             </h1>
             <p className={`mt-6 max-w-xl ${lede}`}>
-              {"We're a small team building OneCommit for student-athletes. If you need help with app access, your account, or anything else — we're here."}
+              We’re a small team building OneCommit for high school athletes. Tell us what’s wrong and we’ll help.
             </p>
           </div>
         </section>

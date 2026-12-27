@@ -3,26 +3,18 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Viewport-height tiers for the pinned How-it-works panel (components/home/how-it-works.tsx).
-   The fixed nav takes 3.5rem, the panel pads 4rem top and bottom, and the full desktop copy
-   column is about 42rem tall, so anything under 53.5rem (856px) tightens the column and
-   anything under 48rem (768px) also collapses the descriptions of inactive steps. */
-@custom-variant short (@media (max-height: 53.4375rem));
-@custom-variant shorter (@media (max-height: 47.9375rem));
-
 :root {
   /* OneCommit app palette — mirrors the shipped app's src/styles/ocTokens.ts */
   --oc-bg: #f7f8f5;
   --oc-bg-subtle: #eff1ed;
   --oc-card: #ffffff;
   --oc-mist: #ecf1ee;
-  /* The fixed nav's glass. Light can stay thin — everything behind it is already
-     near-canvas. After dark the canvas is #06100c, so a thin veil lets a bright app
-     capture scrolling underneath smear a grey rectangle across the bar. */
-  --oc-nav-glass: color-mix(in srgb, var(--oc-bg) 80%, transparent);
+  /* The fixed nav's background once the page scrolls. It is solid in both schemes:
+     even a thin veil lets white text on a dark panel show behind the logo. */
+  --oc-nav-glass: var(--oc-bg);
   --oc-ink: #0b1f18;
-  --oc-ink-soft: rgba(11, 31, 24, 0.62);
-  --oc-ink-faint: rgba(11, 31, 24, 0.4);
+  --oc-ink-soft: rgba(11, 31, 24, 0.70);
+  --oc-ink-faint: var(--oc-ink-soft);
   --oc-line: rgba(11, 31, 24, 0.08);
   --oc-green: #0b4a38;
   --oc-green-mid: #1f7a56;
@@ -83,17 +75,6 @@
   --ring: var(--oc-green-mid);
   --radius: 0.875rem;
 
-  /* How far the page scrolls per step of the pinned how-it-works panel
-     (components/home/how-it-works.tsx). It multiplies by five, so it is the single
-     biggest lever on total page height — at the old 80svh/40rem the section alone
-     was 4,044px of a 14,815px page. */
-  --oc-step-travel: min(45svh, 22rem);
-}
-
-@media (min-width: 64rem) {
-  :root {
-    --oc-step-travel: min(42svh, 21rem);
-  }
 }
 
 /* ── Dark scheme ──────────────────────────────────────────────────────────────
@@ -116,10 +97,10 @@
     --oc-bg-subtle: #0c1c15;
     --oc-card: #173026;
     --oc-mist: #0e2119;
-    --oc-nav-glass: color-mix(in srgb, var(--oc-bg) 96%, transparent);
+    --oc-nav-glass: var(--oc-bg);
     --oc-ink: #e9f2ec;
     --oc-ink-soft: rgba(233, 242, 236, 0.66);
-    --oc-ink-faint: rgba(233, 242, 236, 0.45);
+    --oc-ink-faint: var(--oc-ink-soft);
     --oc-line: rgba(233, 242, 236, 0.16);
     --oc-green: #74dfa8;
     --oc-green-mid: #97efc1;
@@ -156,10 +137,10 @@
   --oc-bg-subtle: #0c1c15;
   --oc-card: #173026;
   --oc-mist: #0e2119;
-  --oc-nav-glass: color-mix(in srgb, var(--oc-bg) 96%, transparent);
+  --oc-nav-glass: var(--oc-bg);
   --oc-ink: #e9f2ec;
   --oc-ink-soft: rgba(233, 242, 236, 0.66);
-  --oc-ink-faint: rgba(233, 242, 236, 0.45);
+  --oc-ink-faint: var(--oc-ink-soft);
   --oc-line: rgba(233, 242, 236, 0.16);
   --oc-green: #74dfa8;
   --oc-green-mid: #97efc1;
@@ -339,16 +320,7 @@
   }
 }
 
-/* Lane rule: a second hairline 3px off the first, the way a track paints its lane
-   lines. Drawn as a pseudo-element rather than a box-shadow, because these rows
-   have no background of their own and a shadow behind them shows through as a
-   solid block instead of an edge. Nothing here participates in layout, so CLS
-   stays 0. Held at 45% of the hairline: past that it stops being a track and
-   starts being a high-school yearbook.
-
-   Applied to exactly three places — the problem stack, the founder byline rule and
-   the door paragraph in where-you-stand. NOT to the card rings, where a doubled
-   edge reads as a rendering bug rather than a detail. */
+/* The paired lines echo the markings on a track. */
 .oc-lane-top,
 .oc-lane-bottom {
   position: relative;
@@ -473,24 +445,6 @@
   container-type: inline-size;
 }
 
-/* Status-bar clock (components/device-clock.tsx). Centred on the Dynamic Island the
-   frame draws rather than on the capture's own status bar: the island is what a
-   reader can actually see, and the capture's 9:41 is white on #F7F8F5. The island
-   sits at 2.55%-6.6% of the body and the screen spans 1.33%-98.67% of it, so the
-   island's centre is 3.34% down the screen box. */
-.oc-device-clock {
-  position: absolute;
-  left: 15.2%;
-  top: 3.34%;
-  transform: translate(-50%, -50%);
-  font-size: 4.43cqw;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: #1c1c1e;
-  font-variant-numeric: tabular-nums;
-}
-
 .oc-device-island {
   position: absolute;
   left: 50%;
@@ -543,6 +497,70 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Exactly zero. Any other value starts a transition on every element, so a new text size
+       reached nested text one level per frame and Safari jumped to where a heading used to be. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
+}
+
+/* Questions that open in place. */
+.oc-fold > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.oc-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oc-fold > summary .oc-fold-mark {
+  transition: transform 240ms var(--ease-out-quint, ease-out);
+}
+
+.oc-fold[open] > summary .oc-fold-mark {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-fold > summary .oc-fold-mark {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .oc-fold { interpolate-size: allow-keywords; }
+    .oc-fold::details-content {
+      height: 0;
+      overflow: clip;
+      /* Room for the focus ring of a link at the edge of an answer. */
+      overflow-clip-margin: 6px;
+      transition: height 260ms var(--ease-out-quint, ease-out), content-visibility 260ms allow-discrete;
+    }
+    .oc-fold[open]::details-content { height: auto; }
+  }
+}
+
+/* Screens only. A printed page has no scroll position, so cards would stay out of place. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Cards settle into place as they scroll in. They only move, so text is readable
+     the whole time, and a browser without scroll timelines shows them in place. */
+  @supports (animation-timeline: view()) {
+    .oc-rise {
+      animation: oc-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 240px;
+    }
+  }
+}
+@keyframes oc-rise { from { transform: translateY(36px); } }
+
+/* The quiet line under the home page's main button. It sits on the photo. */
+.race-limits {
+  margin-top: 10px;
+  color: #d1e7dc;
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
 }

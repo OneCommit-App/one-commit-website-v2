@@ -6,6 +6,15 @@ export const downloadKeys = [
 
 export const appStoreIdKey = "NEXT_PUBLIC_APP_STORE_ID"
 
+// These match the ids in the app’s own release settings. They do not imply
+// that the app is available in either store.
+export const appleAppId = "6752233901"
+export const androidPackage = "us.onecommit.app"
+
+// Pin additional redirect hosts here only after verifying ownership and
+// destination. A wildcard for Branch or OneLink also accepts strangers' apps.
+const ownedRedirectHosts = new Set()
+
 export const blockedDownloadUrls = [
   {
     id: "id6759487696",
@@ -27,9 +36,7 @@ export function isAllowedDownloadHost(hostname) {
     hostname === "apps.apple.com" ||
     hostname === "testflight.apple.com" ||
     hostname === "play.google.com" ||
-    hostname.endsWith(".app.link") ||
-    hostname.endsWith(".onelink.me") ||
-    (hostname.endsWith(".onecommit.us") && hostname !== "www.onecommit.us")
+    ownedRedirectHosts.has(hostname)
   )
 }
 
@@ -40,7 +47,7 @@ function assertNoPlaceholder(value, key) {
 }
 
 function assertRealisticAppStoreUrl(url, key) {
-  const match = url.pathname.match(/\/id(\d+)$/)
+  const match = url.pathname.match(/^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id(\d+)\/?$/i)
   if (!match) {
     fail(`${key} must point to a concrete App Store app page`, { value: url.href })
   }
@@ -56,17 +63,14 @@ function assertRealisticTestFlightUrl(url, key) {
 
 function assertRealisticPlayUrl(url, key) {
   const packageName = url.searchParams.get("id") || ""
-  if (url.pathname !== "/store/apps/details" || !packageName) {
+  if (url.pathname !== "/store/apps/details" || url.searchParams.getAll("id").length !== 1) {
     fail(`${key} must point to a concrete Google Play app details page`, { value: url.href })
   }
 
   assertNoPlaceholder(packageName, key)
 
-  if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(packageName)) {
-    fail(`${key} must contain a valid Google Play package id`, {
-      value: url.href,
-      packageName,
-    })
+  if (packageName !== androidPackage) {
+    fail(`${key} must reference the OneCommit Android package`)
   }
 }
 
@@ -81,6 +85,16 @@ export function assertValidDownloadUrl(entry) {
 
   if (url.protocol !== "https:") {
     fail(`${entry.key} must use https`, { value: entry.value })
+  }
+
+  if (url.username || url.password || url.port || /[\s\\]/.test(entry.value)) {
+    fail(`${entry.key} cannot contain credentials, nonstandard ports, spaces or backslashes`)
+  }
+  if (entry.key === "NEXT_PUBLIC_IOS_DOWNLOAD_URL" && url.hostname === "play.google.com") {
+    fail("iPhone download cannot point to Google Play")
+  }
+  if (entry.key === "NEXT_PUBLIC_ANDROID_DOWNLOAD_URL" && url.hostname.endsWith(".apple.com")) {
+    fail("Android download cannot point to Apple")
   }
 
   if (url.hostname === "www.onecommit.us" || url.hostname === "onecommit.us") {
@@ -138,5 +152,21 @@ export function assertValidAppStoreId(value, key = appStoreIdKey) {
     })
   }
 
+  if (value !== appleAppId) fail(`${key} must match OneCommit’s App Store Connect id`)
   return value
+}
+
+export function validateDownloadConfig(env) {
+  const urls = downloadKeys
+    .map((key) => ({ key, value: env[key]?.trim() || "" }))
+    .filter(({ value }) => value)
+    .map(assertValidDownloadUrl)
+  const appStoreId = env[appStoreIdKey]?.trim()
+  if (appStoreId) {
+    assertValidAppStoreId(appStoreId)
+    if (!urls.some((url) => url.hostname === "apps.apple.com")) {
+      fail("The smart app banner requires an App Store download URL")
+    }
+  }
+  return { urls, appStoreId }
 }

@@ -26,7 +26,6 @@ import {
   pillSecondary,
   section,
 } from "@/components/home/tokens"
-import { Reveal, RevealGroup, RevealItem } from "@/components/reveal"
 import RouteShell from "@/components/routes/route-shell"
 import { h1, h3, iconDot, ledeDark } from "@/components/routes/tokens"
 import TrackedLink from "@/components/tracked-link"
@@ -41,12 +40,12 @@ const icons = {
   people: UsersRound,
 }
 
-const heroProofPoints = ["Athlete-owned accounts", "OneScore, D3 beta dataset", "Capacity-dependent beta"]
+const heroProofPoints = ["Each athlete has their own account", "Division III matches", "Beta invites as we have room"]
 
 const workspacePoints = [
-  "D3 match context organized by school",
-  "Personal outreach reviewed by the athlete",
-  "Sent and received activity kept with the school",
+  "How their marks compare with each team",
+  "A draft they edit before it goes anywhere",
+  "Coach emails and replies by school, on approved accounts",
 ]
 
 export default function AudiencePage({ audience: key }: { audience: AudienceKey }) {
@@ -104,6 +103,9 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
                   priority
                   sizes="(max-width: 1024px) 280px, 340px"
                 />
+                <p className="mt-4 text-center text-[13px] leading-relaxed text-ink-soft">
+                  The iPhone prototype with an example athlete.
+                </p>
               </div>
             </div>
           </div>
@@ -111,19 +113,19 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
 
         <section aria-labelledby="audience-benefits-heading" className={`${section} bg-canvas-subtle`}>
           <div className={`${container} grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20`}>
-            <Reveal className="lg:sticky lg:top-28 lg:self-start">
-              <p className={eyebrow}>A practical support role</p>
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <p className={eyebrow}>How it helps you</p>
               <h2 id="audience-benefits-heading" className={`mt-4 ${h2}`}>
                 {audience.benefitsHeading}
               </h2>
               <p className={`mt-4 max-w-md ${lede}`}>{audience.benefitsDescription}</p>
-            </Reveal>
+            </div>
 
-            <RevealGroup className="border-t border-line">
+            <div className="border-t border-line">
               {audience.benefits.map((benefit) => {
                 const Icon = icons[benefit.icon]
                 return (
-                  <RevealItem key={benefit.title} className="flex gap-5 border-b border-line py-7">
+                  <div key={benefit.title} className="flex gap-5 border-b border-line py-7">
                     <span className={iconDot}>
                       <Icon size={18} aria-hidden="true" />
                     </span>
@@ -131,10 +133,10 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
                       <h3 className={h3}>{benefit.title}</h3>
                       <p className="mt-2 text-[16px] leading-relaxed text-ink-soft">{benefit.body}</p>
                     </div>
-                  </RevealItem>
+                  </div>
                 )
               })}
-            </RevealGroup>
+            </div>
           </div>
         </section>
 
@@ -148,14 +150,13 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
           className="oc-band isolate overflow-hidden bg-shell px-4 py-24 text-white sm:px-6 lg:py-32"
         >
           <div className={`${container} grid items-center gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16`}>
-            <Reveal>
-              <p className={eyebrowDark}>The current athlete workspace</p>
+            <div>
+              <p className={eyebrowDark}>Inside the app</p>
               <h2 id="athlete-workspace-heading" className={`mt-4 ${h2Dark}`}>
-                Real athlete screens, not a fabricated team dashboard.
+                What the athlete sees.
               </h2>
               <p className={`mt-4 ${ledeDark}`}>
-                Athletes can compare matched schools, save a working list, prepare personal outreach through a
-                supported connected inbox, and keep school communication history together.
+                In this sample, an athlete tries a goal time and sees which teams it changes. On approved accounts, athletes can also email coaches and see replies.
               </p>
               <ul className="mt-8 flex flex-col gap-3">
                 {workspacePoints.map((item) => (
@@ -165,31 +166,27 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
                   </li>
                 ))}
               </ul>
-            </Reveal>
+            </div>
 
             <figure className="mx-auto w-full max-w-[640px]">
-              {/* Paired from sm up; stacked below it, where 46% of the column is ~165px
-                  and the school rows, OneScore chips and Email actions the caption
-                  names cannot resolve. */}
               <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:justify-center sm:gap-7">
                 <div className="w-[78%] max-w-[300px] sm:w-[46%] sm:max-w-[286px]">
                   <DeviceFrame
-                    src="/app/pipeline.png"
-                    alt="OneCommit Pipeline: six saved D3 schools, each with its OneScore and an Email action, above a prompt to connect an inbox so messages send from the athlete's own address"
+                    src="/tour/try-time.webp"
+                  alt="Avery compares her recorded 2:16.40 with a 2:15.80 goal across five example 800 m ranges."
                     sizes="(max-width: 640px) 300px, 286px"
                   />
                 </div>
                 <div className="w-[78%] max-w-[300px] sm:w-[46%] sm:max-w-[286px]">
                   <DeviceFrame
-                    src="/app/riley.png"
-                    alt="OneCommit home: the day's focused actions above The Queue, which counts matches, sent messages, and replies"
+                    src="/tour/reply.webp"
+                  alt="A sample coach reply with the transcript, schedule and invitation to visit highlighted for Avery."
                     sizes="(max-width: 640px) 300px, 286px"
                   />
                 </div>
               </div>
               <figcaption className="mt-6 text-center text-[13px] leading-relaxed text-white/70">
-                The current beta build: the saved school list with its outreach actions, and the home queue that counts
-                matches, sent messages, and replies.
+                Sample iPhone prototype with example ranges and a made-up coach reply. The schools shown have no implied affiliation with OneCommit.
               </figcaption>
             </figure>
           </div>
@@ -199,20 +196,21 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
 
         <section aria-labelledby="pilot-conversation-heading" className="oc-band bg-shell px-4 py-20 text-white sm:px-6 lg:py-24">
           <div className={container}>
-            <Reveal>
-              <p className={eyebrowDark}>Pilot conversation</p>
+            <div>
+              <p className={eyebrowDark}>Try it with your athletes</p>
               <h2 id="pilot-conversation-heading" className={`mt-4 ${h2Dark}`}>
-                Start with the athlete workflow and a candid fit conversation.
+                Tell us about your team.
               </h2>
               <p className={`mt-5 max-w-xl ${ledeDark}`}>
-                A conversation is not an invitation. Beta access depends on capacity and a supported app-access path.
+                We’ll talk through whether it’s a good fit. A conversation is not an invitation, because we’re letting people in as we have room.
               </p>
               <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-white/70">
-                Athletes ages 13-17 need permission from a parent or guardian before creating an account.{" "}
+                Athletes ages 13–17 need a parent or guardian’s permission to sign up; OneCommit does not
+                verify it.{" "}
                 {isCoachPage ? "A coach invitation" : "An adult pilot conversation"} does not replace that permission.
               </p>
-            </Reveal>
-            <Reveal delay={0.1} className="mt-8 flex">
+            </div>
+            <div className="mt-8 flex">
               <TrackedLink
                 href={audience.mailtoHref}
                 eventName={interestEvent}
@@ -223,7 +221,7 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
                 <Mail size={16} aria-hidden="true" />
                 {audience.primaryCta}
               </TrackedLink>
-            </Reveal>
+            </div>
           </div>
         </section>
       </main>

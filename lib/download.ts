@@ -22,3 +22,24 @@ export function externalLinkProps(href: string) {
     rel: "noopener noreferrer",
   }
 }
+
+/** An email that is already started, so asking for the beta takes one minute. Nothing private goes in it. */
+export const betaEmailBody = [
+  "Hi OneCommit,",
+  "",
+  "I’d like a beta invite.",
+  "",
+  "I’m an athlete, parent or coach (pick one): ",
+  "Event: ",
+  "Best mark: ",
+  "Grad year: ",
+  "iPhone (yes or no): ",
+  "",
+  "If I’m an athlete under 18, my parent or guardian knows I’m asking.",
+  "",
+  "Thanks!",
+].join("\n")
+
+export const betaEmailHref = `mailto:admin@onecommit.us?subject=${encodeURIComponent("OneCommit beta invite")}&body=${encodeURIComponent(
+  betaEmailBody.replaceAll("\n", "\r\n"),
+)}`

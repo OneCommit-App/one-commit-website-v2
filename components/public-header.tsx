@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react"
 import { mobileNavLinks, primaryNavLinks } from "@/lib/nav-links"
 import { useMenuLayer } from "@/components/use-menu-layer";
 import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import DownloadLink from "@/components/download-link";
 
@@ -37,7 +35,7 @@ const toneVars: Record<"light" | "dark", React.CSSProperties> = {
     "--nav-hover": "rgba(11, 31, 24, 0.05)",
     "--nav-ring": "var(--oc-green-mid)",
     "--nav-bg": "var(--oc-bg)",
-    "--nav-glass": "color-mix(in srgb, var(--oc-bg) 80%, transparent)",
+    "--nav-glass": "var(--oc-nav-glass)",
     "--nav-glass-solid": "color-mix(in srgb, var(--oc-bg) 95%, transparent)",
     "--nav-line": "var(--oc-line)",
     "--nav-cta-bg": "var(--oc-green)",
@@ -50,7 +48,7 @@ const toneVars: Record<"light" | "dark", React.CSSProperties> = {
     "--nav-hover": "rgba(255, 255, 255, 0.08)",
     "--nav-ring": "var(--oc-mint)",
     "--nav-bg": "var(--oc-shell)",
-    "--nav-glass": "rgba(11, 42, 31, 0.8)",
+    "--nav-glass": "#0b2a1f",
     "--nav-glass-solid": "rgba(11, 42, 31, 0.95)",
     "--nav-line": "rgba(255, 255, 255, 0.1)",
     "--nav-cta-bg": "#ffffff",
@@ -63,11 +61,11 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]";
 
 const secondaryLinkClass =
-  "oc-nav-link hidden min-h-11 items-center rounded-full px-3 text-[13px] font-medium text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] md:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]";
+  "oc-nav-link hidden min-h-11 items-center rounded-full px-2 min-[1080px]:px-3 text-[13px] font-medium text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]";
 
 /**
- * Shared frosted-glass navigation for every route away from the homepage. It is
- * transparent over the top of the page and turns to glass with a hairline once the
+ * Shared navigation for every route away from the homepage. It is
+ * transparent over the top of the page and turns solid with a hairline once the
  * page scrolls, matching components/home/site-nav.tsx.
  */
 export default function PublicHeader({
@@ -75,15 +73,7 @@ export default function PublicHeader({
   tone = "light",
   skipLink = true,
 }: PublicHeaderProps) {
-  const [open, setOpen] = useState(false);
-  useMenuLayer(open, () => setOpen(false));
-  const [scrolled, setScrolled] = useState(false);
-  const { scrollY } = useScroll();
-
-  useMotionValueEvent(scrollY, "change", (latest) => setScrolled(latest > 12));
-
-  const frosted = scrolled || open;
-
+  const { open, setOpen, trigger, frosted } = useMenuLayer()
   return (
     <div className="contents" style={toneVars[tone]}>
       {skipLink ? (
@@ -96,9 +86,10 @@ export default function PublicHeader({
       ) : null}
 
       <header
+        data-route-nav="true"
         className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-500 ease-out-quint ${
           frosted
-            ? "border-[color:var(--nav-line)] bg-[color:var(--nav-glass)] backdrop-blur-xl backdrop-saturate-150"
+            ? "border-[color:var(--nav-line)] bg-[color:var(--nav-glass)]"
             : "border-transparent bg-transparent"
         }`}
       >
@@ -107,6 +98,7 @@ export default function PublicHeader({
             <div className="flex items-center">
               <Link
                 href="/"
+                prefetch={false}
                 aria-label="OneCommit home"
                 className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[color:var(--nav-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]"
               >
@@ -121,9 +113,9 @@ export default function PublicHeader({
                   OneCommit
                 </span>
               </Link>
-              <div className="ml-3 hidden items-center gap-0.5 md:flex">
-                {primaryNavLinks.map(({ label, href }) => (
-                  <Link key={label} href={href} className={secondaryLinkClass}>
+              <div className="ml-3 hidden items-center gap-0.5 whitespace-nowrap min-[900px]:flex">
+                {primaryNavLinks.map(({ label, href, wide }) => (
+                  <Link key={label} href={href} className={`${secondaryLinkClass} ${wide ? "min-[1080px]:inline-flex" : "min-[900px]:inline-flex"}`}>
                     {label}
                   </Link>
                 ))}
@@ -133,9 +125,9 @@ export default function PublicHeader({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                data-mobile-menu-toggle="true"
+                ref={trigger} data-mobile-menu-toggle="true"
                 onClick={() => setOpen((value) => !value)}
-                className={`flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] md:hidden ${focusRing}`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] min-[900px]:hidden ${focusRing}`}
                 aria-label={
                   open ? "Close navigation menu" : "Open navigation menu"
                 }
@@ -164,17 +156,14 @@ export default function PublicHeader({
               aria-hidden="true"
               tabIndex={-1}
               onClick={() => setOpen(false)}
-              className="fixed inset-x-0 bottom-0 top-14 -z-10 cursor-default bg-ink/20 md:hidden"
+              className="fixed inset-x-0 bottom-0 top-14 -z-10 cursor-default bg-ink/20 min-[900px]:hidden"
             />
           ) : null}
 
-          <motion.div
-            initial={false}
-            animate={open ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+          <div
             id="route-mobile-navigation"
             data-mobile-navigation="true"
-            className={`${open ? "block" : "hidden"} border-t border-[color:var(--nav-line)] bg-[color:var(--nav-glass-solid)] backdrop-blur-xl md:hidden`}
+            className={`${open ? "block" : "hidden"} -mx-4 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-[color:var(--nav-line)] sm:-mx-6 bg-[color:var(--nav-glass-solid)] backdrop-blur-xl min-[900px]:hidden`}
           >
             <div
               data-mobile-navigation-links="true"
@@ -191,7 +180,7 @@ export default function PublicHeader({
                 </Link>
               ))}
             </div>
-          </motion.div>
+          </div>
         </nav>
       </header>
     </div>

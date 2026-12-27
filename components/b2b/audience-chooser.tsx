@@ -1,22 +1,27 @@
-"use client"
-
-import { ArrowRight, School, ShieldCheck, UsersRound } from "lucide-react"
-import { container, eyebrow, focusRing, h3Section, lede, section } from "@/components/home/tokens"
-import { Reveal, RevealGroup, RevealItem } from "@/components/reveal"
+import { ArrowRight, House, School, ShieldCheck, UsersRound } from "lucide-react"
+import { container, focusRing, h3Section, lede } from "@/components/home/tokens"
 import TrackedLink from "@/components/tracked-link"
 
 const audienceCards = [
   {
+    title: "Parents",
+    body: "See what your athlete does in the app, what it costs and what it can read.",
+    href: "/parents",
+    eventName: "audience_page_click" as const,
+    source: "home_audience_parents",
+    icon: House,
+  },
+  {
     title: "Coaches",
-    body: "Guide a clearer recruiting check-in while each athlete owns the account, outreach, and decisions.",
+    body: "Go over an athlete’s school list together and help them pick who to contact next.",
     href: "/coaches",
     eventName: "coach_page_click" as const,
     source: "home_audience_coaches",
     icon: UsersRound,
   },
   {
-    title: "Schools",
-    body: "Give track and field athletes a common recruiting workflow without adding an administrator portal.",
+    title: "High schools",
+    body: "Show students how to compare programs with their grades and majors in mind.",
     href: "/schools",
     eventName: "audience_page_click" as const,
     source: "home_audience_schools",
@@ -24,7 +29,7 @@ const audienceCards = [
   },
   {
     title: "Athletic programs",
-    body: "Reinforce a repeatable athlete-led rhythm for profiles, school comparison, outreach, and replies.",
+    body: "Help athletes turn a meet result into a shortlist and a first email.",
     href: "/athletic-programs",
     eventName: "audience_page_click" as const,
     source: "home_audience_programs",
@@ -32,51 +37,46 @@ const audienceCards = [
   },
 ]
 
-/*
- * Tinted, like every other soft band. The note that used to sit here claimed
- * founder-story was on bg-canvas-subtle and that three tinted sections would abut;
- * founder-story.tsx:13 is plain `section`, and the FAQ sits between pricing and this
- * band anyway, so that run never existed. What did exist was the page's one invisible
- * seam: 264px of edgeless field at exactly the athlete-to-adults handoff. The actual
- * run is DailyLoop subtle / FounderStory canvas / Pricing subtle / FAQ canvas /
- * Audience subtle / CTA shell.
- */
 export default function AudienceChooser() {
   return (
-    <section aria-labelledby="audience-chooser-heading" className={`oc-band-soft ${section} bg-canvas-subtle`}>
+    <section aria-labelledby="audience-chooser-heading" className="oc-band-soft bg-canvas-subtle px-4 py-14 sm:px-6 lg:py-20">
       <div className={container}>
-        <Reveal className="max-w-3xl">
-          <p className={eyebrow}>For the adults supporting the athlete</p>
-          <h2 id="audience-chooser-heading" className={`mt-4 ${h3Section}`}>
-            One athlete-owned workflow. Three ways to support it.
+        <div className="max-w-2xl">
+          <h2 id="audience-chooser-heading" className={h3Section}>
+            Helping an athlete?
           </h2>
-          <p className={`mt-4 max-w-xl ${lede}`}>
-            OneCommit stays athlete-owned: no coach or administrator dashboard, roster monitoring, team reporting, or
-            automatic outreach.
+          <p className={`mt-4 ${lede}`}>
+            Athletes own their accounts. There is no coach or administrator dashboard, roster monitoring or team reporting.
           </p>
-        </Reveal>
-        <RevealGroup className="mt-12 grid gap-5 md:grid-cols-3">
+        </div>
+        {/* One list on a phone, four columns once there is room. */}
+        <ul className="oc-raised oc-rise mt-8 grid divide-y divide-line overflow-hidden rounded-card bg-card shadow-soft ring-1 ring-line sm:grid-cols-2 sm:gap-px sm:divide-y-0 sm:bg-line lg:mt-10 lg:grid-cols-4">
           {audienceCards.map(({ title, body, href, eventName, source, icon: Icon }) => (
-            <RevealItem key={title} className="h-full">
-              <article className="oc-raised flex h-full flex-col rounded-card bg-card p-7 shadow-soft ring-1 ring-line transition-[transform,box-shadow] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-green-soft text-green">
-                  <Icon size={20} aria-hidden="true" />
+            <li key={title} className="bg-card">
+              <TrackedLink
+                href={href}
+                eventName={eventName}
+                eventSource={source}
+                className={`group flex h-full items-start gap-4 p-5 transition-colors hover:bg-green-tint focus-visible:ring-inset sm:flex-col sm:p-7 ${focusRing}`}
+              >
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-soft text-green">
+                  <Icon size={19} />
                 </span>
-                <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-soft">{body}</p>
-                <TrackedLink
-                  href={href}
-                  eventName={eventName}
-                  eventSource={source}
-                  className={`mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-full text-[15px] font-semibold text-green transition-colors hover:text-green-mid ${focusRing}`}
-                >
-                  For {title.toLowerCase()}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </TrackedLink>
-              </article>
-            </RevealItem>
+                <span className="flex-1">
+                  <span className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                    {title}
+                    <ArrowRight
+                      size={16}
+                      aria-hidden="true"
+                      className="text-green transition-transform duration-300 ease-out-quint group-hover:translate-x-1 motion-reduce:transition-none"
+                    />
+                  </span>
+                  <span className="mt-1.5 block text-[15px] leading-relaxed text-ink-soft">{body}</span>
+                </span>
+              </TrackedLink>
+            </li>
           ))}
-        </RevealGroup>
+        </ul>
       </div>
     </section>
   )

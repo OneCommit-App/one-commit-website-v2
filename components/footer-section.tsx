@@ -12,6 +12,7 @@ export default function FooterSection() {
         <div className="flex max-w-xs flex-col gap-3">
           <Link
             href="/"
+            prefetch={false}
             aria-label="OneCommit home"
             className="-mx-2 flex min-h-11 w-fit items-center gap-2 rounded-lg px-2 text-white transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:translate-x-[2px] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint"
           >
@@ -19,7 +20,7 @@ export default function FooterSection() {
             <span className="text-[15px] font-semibold tracking-[-0.01em]">OneCommit</span>
           </Link>
           <p className="text-sm leading-relaxed text-white/60">
-            An athlete-owned recruiting workflow for track &amp; field.
+            Recruiting help for high school track, field and cross country athletes.
           </p>
           <TrackedLink
             href="mailto:admin@onecommit.us"
@@ -34,30 +35,38 @@ export default function FooterSection() {
         <div className="grid w-full grid-cols-2 gap-x-8 gap-y-8 sm:w-auto sm:grid-cols-3 sm:gap-x-12">
           <div className="flex flex-col">
             <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/60">Product</span>
-            <Link href="/#features" className={footerLinkClass}>Features</Link>
-            <Link href="/#how-it-works" className={footerLinkClass}>How it works</Link>
-            <Link href="/#pricing" className={footerLinkClass}>Pricing</Link>
-            <Link href="/#faq" className={footerLinkClass}>FAQ</Link>
-          </div>
-          <div className="flex flex-col">
-            <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/60">For teams</span>
-            <TrackedLink href="/coaches" eventName="coach_page_click" eventSource="footer_coaches" className={footerLinkClass}>Coaches</TrackedLink>
-            <TrackedLink href="/schools" eventName="audience_page_click" eventSource="footer_schools" className={footerLinkClass}>Schools</TrackedLink>
-            <TrackedLink href="/athletic-programs" eventName="audience_page_click" eventSource="footer_athletic_programs" className={footerLinkClass}>Programs</TrackedLink>
+            <Link href="/explore" className={footerLinkClass}>Find colleges</Link>
+            <Link href="/riley" className={footerLinkClass}>Riley</Link>
+            <Link href="/guides" className={footerLinkClass}>Recruiting guides</Link>
+            <Link href="/#features" className={footerLinkClass}>Tour the app</Link>
+            <Link href="/how-it-works" className={footerLinkClass}>How it works</Link>
+            <Link href="/pricing" className={footerLinkClass}>Pricing</Link>
+            <Link href="/faq" className={footerLinkClass}>Questions</Link>
           </div>
           <div className="flex flex-col">
             <span className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/60">Company</span>
-            <Link href="/parents" className={footerLinkClass}>For parents</Link>
             <Link href="/about" className={footerLinkClass}>About</Link>
             <TrackedLink href="/support" eventName="support_click" eventSource="footer_support" className={footerLinkClass}>Support</TrackedLink>
             <Link href="/privacy" className={footerLinkClass}>Privacy</Link>
             <Link href="/terms" className={footerLinkClass}>Terms</Link>
+            <Link href="/delete-account" className={footerLinkClass}>Delete account</Link>
+          </div>
+          <div className="col-span-2 grid grid-cols-2 content-start gap-x-8 sm:col-span-1 sm:flex sm:flex-col">
+            <span className="col-span-2 mb-1 text-xs font-semibold uppercase tracking-wider text-white/60">Helping an athlete</span>
+            <Link href="/parents" className={footerLinkClass}>Parents</Link>
+            <TrackedLink href="/coaches" eventName="coach_page_click" eventSource="footer_coaches" className={footerLinkClass}>Coaches</TrackedLink>
+            <TrackedLink href="/schools" eventName="audience_page_click" eventSource="footer_schools" className={footerLinkClass}>High schools</TrackedLink>
+            <TrackedLink href="/athletic-programs" eventName="audience_page_click" eventSource="footer_athletic_programs" className={footerLinkClass}>Programs</TrackedLink>
           </div>
         </div>
       </div>
 
       <div className="mt-12 w-full max-w-[1200px] border-t border-white/[0.08] pt-6">
-        <p className="text-center text-xs text-white/60">
+        <p className="mx-auto max-w-2xl text-center text-xs leading-relaxed text-white/70">
+          Riley is OneCommit’s AI recruiting coach. The Avery walkthrough is fictional.
+          Screens show an iPhone prototype with sample data. Access varies by account.
+        </p>
+        <p className="mt-3 text-center text-xs text-white/60">
           © {new Date().getFullYear()} OneCommit LLC. All rights reserved.
         </p>
       </div>

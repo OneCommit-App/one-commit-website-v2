@@ -1,0 +1,134 @@
+/* Reading styles for the guide pages. Colors come from the tokens in app/globals.css,
+   so both schemes follow without a second set of rules here. */
+.oc-prose > * + * {
+  margin-top: 1.15em;
+}
+
+.oc-prose {
+  max-width: 64ch;
+  color: var(--oc-ink-soft);
+  font-size: 17px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.oc-prose strong {
+  color: var(--oc-ink);
+  font-weight: 600;
+}
+
+.oc-prose ul,
+.oc-prose ol {
+  display: grid;
+  gap: 0.6em;
+  padding-left: 1.35em;
+}
+
+.oc-prose ul {
+  list-style: disc;
+}
+
+.oc-prose ol {
+  list-style: decimal;
+}
+
+.oc-prose li::marker {
+  color: var(--oc-green-mid);
+}
+
+.oc-prose a:not([class]) {
+  color: var(--oc-green);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--oc-green) 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+.oc-prose a:not([class]):hover {
+  color: var(--oc-green-mid);
+}
+
+.oc-prose a:not([class]):focus-visible {
+  outline: 2px solid var(--oc-green-mid);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Tables scroll inside their own box, so a wide one never moves the page. */
+.oc-table {
+  overflow-x: auto;
+  border-radius: var(--radius-card, 22px);
+  background: var(--oc-card);
+  box-shadow: inset 0 0 0 1px var(--oc-line);
+}
+
+.oc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-table th,
+.oc-table td {
+  padding: 0.85rem 1rem;
+  vertical-align: top;
+  color: var(--oc-ink-soft);
+}
+
+.oc-table thead th {
+  color: var(--oc-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.oc-table tbody tr {
+  border-top: 1px solid var(--oc-line);
+}
+
+.oc-table tbody th {
+  color: var(--oc-ink);
+  font-weight: 600;
+}
+
+.oc-table td:last-child {
+  color: var(--oc-ink);
+}
+
+/* Three columns do not fit a phone, so each row becomes its own small block. */
+@media (max-width: 639px) {
+  .oc-table.is-stacked thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .oc-table.is-stacked tbody tr {
+    display: block;
+    padding: 1rem;
+  }
+
+  .oc-table.is-stacked th,
+  .oc-table.is-stacked td {
+    display: block;
+    padding: 0;
+  }
+
+  .oc-table.is-stacked td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.75rem;
+    margin-top: 0.4rem;
+  }
+
+  .oc-table.is-stacked td::before {
+    content: attr(data-label);
+    color: var(--oc-ink-soft);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+}

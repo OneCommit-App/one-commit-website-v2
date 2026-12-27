@@ -1,7 +1,10 @@
 "use client"
 
 import type React from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { track } from "@vercel/analytics"
+import { publicDestination } from "@/lib/public-events"
 
 type FunnelEventName =
   | "download_click"
@@ -17,18 +20,6 @@ type TrackedLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
   eventDestination?: string
 }
 
-function getDestination(href: string, fallback?: string) {
-  if (fallback) return fallback
-  if (href.startsWith("mailto:")) return "email"
-  if (href.startsWith("/")) return href
-
-  try {
-    return new URL(href).hostname
-  } catch {
-    return "unknown"
-  }
-}
-
 export default function TrackedLink({
   eventName,
   eventSource,
@@ -38,6 +29,8 @@ export default function TrackedLink({
   children,
   ...props
 }: TrackedLinkProps) {
+  const pathname = usePathname()
+
   function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
     onClick?.(event)
     if (event.defaultPrevented) return
@@ -45,22 +38,28 @@ export default function TrackedLink({
     try {
       track(eventName, {
         source: eventSource,
-        destination: getDestination(href, eventDestination),
+        destination: eventDestination ?? publicDestination(href),
       })
     } catch {
       // Analytics must never block navigation.
     }
   }
 
+  // Links within a page ("#...") stay plain so keyboard focus moves. So do links on the home page,
+  // where a full page load lets Back return to the example as it was.
+  const internal = href.startsWith("/") && pathname !== "/"
+  const Anchor = internal ? Link : "a"
+
   return (
-    <a
+    <Anchor
       href={href}
+      {...(internal ? { prefetch: false } : {})}
       onClick={handleClick}
       data-funnel-event={eventName}
       data-funnel-source={eventSource}
       {...props}
     >
       {children}
-    </a>
+    </Anchor>
   )
 }

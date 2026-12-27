@@ -3,7 +3,7 @@ import { ocMarkDataUri } from "@/app/og-mark"
 import { hasConfiguredDownloadUrl } from "@/lib/download"
 
 export const runtime = "edge"
-export const alt = "OneCommit — Track & Field Recruiting Copilot"
+export const alt = "OneCommit. Riley does the legwork. You approve every email."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -11,7 +11,7 @@ const accessButton = hasConfiguredDownloadUrl ? "Download OneCommit" : "Request 
 
 /* The same three proof points the homepage trust strip carries. Nothing here is a
    count, an outcome, or a claim the product cannot back. */
-const proofPoints = ["OneScore by school", "Outreach from your own inbox", "Coach reply tracking"]
+const proofPoints = ["OneScore by school", "Outreach from your own inbox", "You approve every email"]
 
 /* Palette values are the literal --oc-* tokens from app/globals.css. ImageResponse
    renders on the server with no stylesheet, so they cannot be var() references. */
@@ -63,8 +63,8 @@ export default async function OGImage() {
             lineHeight: 1.08,
           }}
         >
-          <span>Find the schools that fit.</span>
-          <span style={{ color: MINT }}>Then actually email them.</span>
+          <span>Riley does the legwork.</span>
+          <span style={{ color: MINT }}>You approve every email.</span>
         </div>
 
         <div
@@ -75,7 +75,7 @@ export default async function OGImage() {
             textAlign: "center",
           }}
         >
-          Track &amp; Field · Invite-only beta
+          Track &amp; Field · Beta
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "46px" }}>
