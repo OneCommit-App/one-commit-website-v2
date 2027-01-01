@@ -74,7 +74,7 @@ if (preview) {
   assert(!url.username && !url.password)
   const browser = await openBrowser()
 
-  async function fixture({ hash = "", mobile = false, reduce = false, noScript = false }, verify) {
+  async function fixture({ hash = "", mobile = false, reduce = false, noScript = false, init }, verify) {
     const context = await browser.newContext({
       viewport: mobile ? { width: 402, height: 874 } : { width: 1440, height: 900 },
       reducedMotion: reduce ? "reduce" : "no-preference",
@@ -85,6 +85,7 @@ if (preview) {
     const clips = new Set()
     try {
       await limitToPreview(context, url.origin, faults)
+      if (init) await context.addInitScript(init)
       const page = await context.newPage()
       page.setDefaultTimeout(8500)
       page.on("pageerror", error => faults.push(error.message))
@@ -221,12 +222,165 @@ if (preview) {
       })
     })
 
+    // Pinned controls are already on screen. Retrying scrollIntoView at
+    // a different alignment during an entrance can advance to another stop.
+    // A real tap still has to reach the visible, stable and enabled target.
+    const inPlace = { scroll: "none" }
+
+    await test("an old native fragment offset cannot close a shared phone answer on first paint", async () => {
+      function replayFragment() {
+        // iOS can deliver the old, unpinned fragment position after the
+        // stage has already aligned and focused the shared answer.
+        window.addEventListener("focusin", event => {
+          if (!event.target.closest("#read-how-it-works")) return
+          const correct = scrollY
+          requestAnimationFrame(() => {
+            scrollTo({ top: 0, behavior: "instant" })
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              window.sawOldOffset = scrollY < 4
+              window.sceneAtOldOffset = document.querySelector("#app").dataset.scene
+              window.answerAtOldOffset = document.querySelector("details[open]")?.id
+              scrollTo({ top: correct, behavior: "instant" })
+              window.restoredOffset = true
+            }))
+          })
+        }, { once: true })
+      }
+      await fixture({ mobile: true, hash: "#read-how-it-works", init: replayFragment }, async page => {
+        await page.waitForFunction(() => window.restoredOffset)
+        assert(await page.evaluate(() => window.sawOldOffset))
+        assert.equal(await page.evaluate(() => window.sceneAtOldOffset), "shortlist")
+        assert.equal(await page.evaluate(() => window.answerAtOldOffset), "read-how-it-works")
+        await afterLayout(page)
+        assert.equal(new URL(page.url()).hash, "#read-how-it-works")
+        await reading(page, "how-it-works")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "shortlist")
+        await page.locator("[data-next]").tap(inPlace)
+        await page.locator('#app[data-scene="pace"]').waitFor()
+        assert.equal(await page.locator("details[open]").count(), 0)
+      })
+    })
+
+    await test("a shared phone answer keeps the screen underneath it and closes on its own scene", async () => {
+      await fixture({ mobile: true, hash: "#read-matching" }, async page => {
+        const note = await reading(page, "matching")
+        const phone = page.locator('#app[data-pinned] [data-clip="picks"] .oc-phone')
+        const shot = await phone.boundingBox()
+        const text = await note.boundingBox()
+        assert(shot && text && text.y + text.height <= shot.y && shot.y + shot.height <= 874)
+        await page.keyboard.press("Escape")
+        await page.waitForURL("**/#picks")
+        await afterLayout(page)
+        await visibleQuestion(note.locator("summary"))
+        await page.locator("[data-home-nav] [data-tour-start]").tap(inPlace)
+        await page.waitForURL("**/#found")
+        await afterLayout(page)
+        assert.equal(await page.evaluate(() => scrollY), 0)
+        assert(await page.locator("#found h1").evaluate(el => el === document.activeElement))
+      })
+    })
+
+    await test("rotation and motion preference changes keep the current stop or answer in view", async () => {
+      await fixture({ mobile: true, hash: "#journey" }, async page => {
+        const check = async (pinned, answer = false) => {
+          await page.locator('#app[data-scene="journey"]' + (pinned ? "[data-pinned]" : ":not([data-pinned])")).waitFor()
+          await afterLayout(page)
+          const box = await page.locator("#journey " + (answer ? "#read-explore[open] summary" : "h2")).boundingBox()
+          assert(box && box.y >= 60 && box.y + box.height < page.viewportSize().height)
+        }
+        await check(true)
+        await page.setViewportSize({ width: 852, height: 393 })
+        await check(false)
+        await page.setViewportSize({ width: 393, height: 852 })
+        await check(true)
+        await page.emulateMedia({ reducedMotion: "reduce" })
+        await check(false)
+        await page.emulateMedia({ reducedMotion: "no-preference" })
+        await check(true)
+        await page.locator("#journey summary").tap(inPlace)
+        await reading(page, "explore")
+        await page.setViewportSize({ width: 852, height: 393 })
+        await check(false, true)
+        await page.setViewportSize({ width: 393, height: 852 })
+        await check(true, true)
+        assert.equal(new URL(page.url()).hash, "#read-explore")
+        await page.keyboard.press("Escape")
+        await check(true)
+      })
+    })
+
+    await test("each pinned answer restores its exact stop and keyboard focus", async () => {
+      await fixture({ mobile: true }, async page => {
+        for (const [id, topic] of [
+          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "how-it-works"],
+          ["pace", "comparison"], ["fit", "coach"], ["email", "letter"], ["journey", "explore"],
+        ]) {
+          await page.locator('[data-stop="' + id + '"]').evaluate(el =>
+            el.scrollIntoView({ block: "start", behavior: "instant" }))
+          await page.locator('#app[data-scene="' + id + '"][data-pinned]').waitFor()
+          await afterLayout(page)
+          const y = await page.evaluate(() => scrollY)
+          const opener = page.locator("#read-" + topic + " summary")
+          await opener.tap(inPlace)
+          const note = await reading(page, topic)
+          const screen = await page.locator('[data-clip="' + id + '"] .oc-phone').boundingBox()
+          const copy = await note.boundingBox()
+          assert(screen && copy && screen.y >= copy.y + copy.height - 1 && screen.y + screen.height <= 874, id)
+          if (id === "pace") await page.goBack()
+          else await note.locator("[data-return]").tap(inPlace)
+          await page.locator("#onecommit-home[data-reading]").waitFor({ state: "detached" })
+          await afterLayout(page)
+          assert.equal(await page.locator("#app").getAttribute("data-scene"), id)
+          assert(Math.abs(await page.evaluate(() => scrollY) - y) < 2)
+          await visibleQuestion(opener)
+        }
+      })
+    })
+
+    await test("a link tapped during a scroll opens the requested answer before the next frame", async () => {
+      await fixture({ mobile: true, hash: "#read-how-it-works" }, async page => {
+        const note = await reading(page, "how-it-works")
+        // Scrolling can reach the next stop while the previous controls
+        // are still painted. Deliver both events before the next frame.
+        await note.locator('[data-read="comparison"]').evaluate(link => {
+          document.querySelector('[data-stop="picks"]').scrollIntoView({ block: "start", behavior: "instant" })
+          link.click()
+        })
+        await afterLayout(page)
+        assert.equal(new URL(page.url()).hash, "#read-comparison")
+        await reading(page, "comparison")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "pace")
+        await page.keyboard.press("Escape")
+        await page.waitForURL("**/#pace")
+        await afterLayout(page)
+        await visibleQuestion(page.locator("#pace summary"))
+      })
+    })
+
+    await test("moving past an open explanation resumes the tour and retires its old return point", async () => {
+      await fixture({ mobile: true, hash: "#picks" }, async page => {
+        await page.locator("#picks summary").tap(inPlace)
+        await reading(page, "matching")
+        await page.locator("[data-next]").tap(inPlace)
+        await page.locator('#app[data-pinned][data-scene="shortlist"]').waitFor()
+        await afterLayout(page)
+        assert.equal(await page.locator("[data-reading], details[open]").count(), 0)
+        assert.equal(new URL(page.url()).hash, "#shortlist")
+        await page.locator("#shortlist summary").tap(inPlace)
+        await reading(page, "how-it-works")
+        await page.keyboard.press("Escape")
+        await page.waitForURL("**/#shortlist")
+        await afterLayout(page)
+        await visibleQuestion(page.locator("#shortlist summary"))
+      })
+    })
+
     await test("each phone answer keeps the matching app screen in view and replaces the caption", async () => {
       await fixture({ mobile: true, reduce: true, hash: "#found" }, async page => {
         await page.setViewportSize({ width: 393, height: 852 })
         for (const [chapter, topic] of [
-          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "explore"],
-          ["pace", "how-it-works"], ["journey", "comparison"], ["fit", "coach"],
+          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "how-it-works"],
+          ["pace", "comparison"], ["fit", "coach"], ["email", "letter"], ["journey", "explore"],
         ]) {
           const title = page.locator("#" + chapter + " h2")
           const question = page.locator("#read-" + topic + " summary")

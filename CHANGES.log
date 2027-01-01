@@ -54,3 +54,23 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2027-01-01 00:05 ET | Codex | CLAIM | lane: keep linked tour titles below the fixed navigation | files: homepage CSS and chapter browser test | evidence: WebKit fragment alignment can hide a heading when a shared link loads | risks/next: reproduce with reduced motion and verify native fragment positioning
 2027-01-01 00:06 ET | Codex | DONE | lane: keep tour headings below the navigation | files: app/race.css and scripts/chapter-browser.test.mjs | evidence: all three cases failed before and passed after in each browser, then eight cold link checks passed | risks/next: repeat on the production domain after checks
+
+2027-01-01 00:46 ET | Codex | CLAIM | lane: mobile app tour | files: homepage CSS, tour, playback, inline reader and browser checks | evidence: separate stops leave the athlete and the app out of sync on a phone | risks/next: verify scroll, playback, motion preferences, orientation, deep links and invitation handoff
+
+2027-01-01 00:49 ET | Codex | DONE | lane: mobile app tour | files: homepage CSS, tour, playback, inline reader and browser checks | evidence: both local browsers kept one phone in view through all nine stops, restored focus, and preserved the open answer after rotation | risks/next: run the full release checks, verify production and confirm device feel separately
+
+2027-01-01 00:51 ET | Codex | CLAIM | lane: inline links during a swipe | files: chapter reader and browser coverage | evidence: a scroll can land before a tap while the previous scene is still painted | risks/next: verify that the requested answer wins before rechecking manual navigation
+
+2027-01-01 00:57 ET | Codex | CLAIM | lane: shared mobile links | files: tour, CSS and browser checks | evidence: iOS Safari briefly reports the earlier fragment offset after the mobile stage mounts | risks/next: keep the selected chapter stable while giving gestures immediate control
+
+2027-01-01 00:59 ET | Codex | CLAIM | lane: first mobile paint | files: phone CSS | evidence: the preloaded track image switched layers during startup | risks/next: test the same layer through startup at phone sizes and with scripts disabled
+
+2027-01-01 01:02 ET | Codex | CLAIM | lane: mobile media startup | files: race.css, tour runtime and film coverage | evidence: overlapping phone frames can defeat native lazy loading | risks/next: keep adjacent frames ready and verify quick jumps and playback fallback
+
+2027-01-01 01:03 ET | Codex | DONE | lane: inline links, incoming mobile links and first paint | files: race.css, tour runtime, chapter reader, browser tests | evidence: Chrome and WebKit each passed 23 chapter and 31 film checks including immediate taps, delayed native scroll, adjacent screens and poster fallback. The opening uses one continuous track image layer. | risks/next: run complete release checks. Poster requests still depend on browser lazy loading.
+
+2027-01-01 01:09 ET | Codex | CLAIM | lane: first result through commitment | files: tour copy, closing sequence, motion, original sports art and tests | evidence: the tour stopped at a school comparison before the athlete reached a coach | risks/next: distinguish recordings from the steps athletes take on their own and verify the invitation handoff
+
+2027-01-01 01:18 ET | Codex | CLAIM | lane: film the app in use | files: tour, recordings, guides, closing section and playback tests | scope: real app footage with a test athlete, no runner artwork or synthetic outcomes
+
+2027-01-01 02:20 ET | Codex | DONE | lane: app tour | Eleven app recordings follow one test athlete from race results to a coach draft and visit prep. The closing decision belongs to the athlete. Tap the phone to enlarge the footage, pause it, or open a score or letter in place. No runner artwork. Chromium and WebKit passed all 23 chapter and 33 playback tests each. No email sent.

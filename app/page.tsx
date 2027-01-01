@@ -48,8 +48,23 @@ export default function LandingPage() {
           <ProductTour invite={<Invite />} />
           <section className="oc-finish" aria-labelledby="cta-heading">
             <div className="oc-finish-photo">
+              <svg className="oc-line" viewBox="0 0 800 700" aria-hidden="true" fill="none" stroke="currentColor">
+                {/* The last straight, with Riley in the outside lane. */}
+                <g transform="rotate(26 410 320)">
+                  {Array.from({ length: 9 }, (_, lane) => {
+                    const x = 110 + 64 * lane
+                    return <path key={lane} d={`M${x} -320 V290 a${770 - x} ${770 - x} 0 0 0 ${770 - x} ${770 - x} h490`} />
+                  })}
+                  <path d="M110 72H622 M110 80H622" strokeWidth="3" />
+                  <path d="M110 216H174 M174 274H238 M240 332L302 326 M318 388L380 374" strokeWidth="4" />
+                  <path className="oc-streak" d="M206 -220V290a564 564 0 0 0 564 564" pathLength="100" />
+                  <circle cx="206" cy="330" r="16" fill="#ffac65" stroke="none" />
+                </g>
+              </svg>
               <div className="oc-wrap">
-                <h2 id="cta-heading">You run.<br /> Riley helps<br className="oc-end-break" /> with the rest.</h2>
+                <span className="oc-kicker">Your commitment</span>
+                <h2 id="cta-heading">“Coach, <span>I’m in.”</span></h2>
+                <p>How does the team train? Can you make it to lab? What will it cost? You decide which team feels like home.</p>
                 <DownloadLink className="oc-invite" data-read={primaryDownloadUrl === "/download" ? "access" : undefined} analyticsSource="home_final_cta" fallbackLabel="Request an invite">Get the app</DownloadLink>
               </div>
             </div>

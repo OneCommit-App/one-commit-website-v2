@@ -66,10 +66,10 @@ const examples = [
       <h2 id="steps-heading">“I want a <mark>close team that trains together</mark>.”</h2>
       <div className="riley-body">
         <p>Biology, D3 and the Midwest guide your search. Your 3.8 GPA is self-reported.</p>
-        <p>Riley keeps your own words under Team. You can review or remove the note.</p>
+        <p>Riley asks about the team. Review the words Riley heard or try again.</p>
       </div>
     </>,
-    description: "You open Team on your profile. The app highlights your words about finding a close team that trains together.",
+    description: "Riley asks about a coach or teammates. You review your answer about a close team that trains together.",
   },
 ]
 
@@ -82,10 +82,10 @@ export default function RileySteps({ children }: { children: ReactNode }) {
     if (root.current) return attachTour(root.current)
   }, [])
 
-  // The Team sheet opens 2.9s into team.mp4. Follow the recording itself so
+  // The team answer appears 1.5s into team.mp4. Follow the recording so
   // the underline tracks pauses, buffering and loops without another timer.
   function followNote(event: SyntheticEvent<HTMLVideoElement>) {
-    root.current?.toggleAttribute("data-note-open", event.currentTarget.currentTime >= 2.9)
+    root.current?.toggleAttribute("data-note-open", event.currentTarget.currentTime >= 1.5 && event.currentTarget.currentTime < 5.55)
   }
 
   return (

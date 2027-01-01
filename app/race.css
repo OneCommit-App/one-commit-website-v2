@@ -188,6 +188,7 @@
 }
 .oc-motion:hover { background: white; }
 #app[data-enhanced] .oc-motion { display: flex; }
+#app[data-enhanced] .oc-chapter:has(.oc-detail[open]) + .oc-shot:has(video[data-moment]) .oc-motion { display: none; }
 #app[data-paused="true"] .oc-motion svg:first-child,
 #app:not([data-paused="true"]) .oc-motion svg:last-child { display: none; }
 .oc-wrap details { border-top: 1px solid #205e423d; margin-top: 12px; font-size: 15px; }
@@ -198,24 +199,49 @@
 .oc-wrap { max-width: 1200px; width: 90%; margin: 0 auto; }
 .oc-finish-photo {
   scroll-margin-top: 75px;
-  background: linear-gradient(90deg, #031d17ee 0%, #031e18b3 33%, #01181100 71%),
-    url("/running/last-bend.webp") 50% 19% / cover no-repeat #052d22;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse 57% 104% at 89% 36%, #116348, transparent), #042e22;
 }
+.oc-line {
+  position: absolute;
+  z-index: -1;
+  color: #9de8b86b;
+  right: max(-9vw, (100vw - 1660px) / 2);
+  top: 50%;
+  width: min(61%, 940px);
+  transform: translateY(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.oc-streak { stroke: #ffb676; stroke-width: 5; stroke-dasharray: 9 91; stroke-dashoffset: -30; stroke-linecap: round; }
 .oc-finish-photo .oc-wrap {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  min-height: clamp(520px, 46vw, 785px);
+  min-height: clamp(510px, 44vw, 770px);
   padding-block: clamp(72px, 9vw, 148px);
-  gap: 32px;
 }
-.oc-finish-photo h2 { color: white; text-shadow: 0 2px 25px #001b132e; }
+.oc-finish-photo .oc-kicker { color: #b6efc8; }
+.oc-finish-photo h2 { color: #fff; font-size: clamp(54px, 6.2vw, 90px); margin-left: -.38em; }
+.oc-finish-photo h2 span { color: #b6efc8; }
+.oc-finish-photo .oc-wrap p {
+  max-width: min(44%, 21em);
+  color: #e6f5ed;
+  font-size: clamp(19px, 1.65vw, 25px);
+  letter-spacing: -.025em;
+  line-height: 1.36;
+  margin: 24px 0 32px;
+  text-wrap: pretty;
+}
 .oc-finish-photo .oc-invite { color: #07352a; background: #b6efc8; }
 .oc-finish-photo .oc-invite:hover { background: #d4f6df; }
 #onecommit-home .oc-finish-photo .oc-invite:focus-visible { outline-color: #fff; }
 .oc-questions { display: flex; align-items: flex-start; justify-content: space-between; gap: 46px; padding-block: clamp(45px,6vw,88px); }
 .oc-questions > div { width: 100%; max-width: 495px; }
+.oc-questions:not(:has(#read-access[open])) > div:first-child p { display: none; }
 .oc-questions h3 { font-size: clamp(26px, 3.2vw, 41px); font-weight: 640; letter-spacing: -.045em; line-height: 1.07; }
 .oc-wrap p { font-size: 17px; line-height: 1.5; margin-top: 14px; color: var(--soft); }
 .oc-questions summary { font-size: 17px; }
@@ -275,25 +301,24 @@
     bottom: auto;
     right: max(12px, (100vw - 450px) / 2);
   }
-  #app .oc-shot[data-clip="fit"] { margin-bottom: 42px; }
+  #app .oc-shot[data-clip="visit"] { margin-bottom: 42px; }
   .oc-questions { flex-direction: column; align-items: center; gap: 28px; width: 86%; }
   .oc-questions summary { font-size: 16px; }
   .oc-wrap p { font-size: 16px; }
-  .oc-finish-photo .oc-wrap { width: 88%; min-height: 428px; padding: 54px 0; gap: 26px; }
-  .oc-finish-photo h2 { font-size: clamp(34px, 6.75vw, 58px); }
+  .oc-finish-photo .oc-wrap { width: 86%; min-height: 438px; padding: 60px 0; }
+  .oc-finish-photo h2 { font-size: 6.5vw; }
+  .oc-finish-photo .oc-wrap p { font-size: 18px; max-width: min(48%, 20em); }
 }
 @media (max-width: 620px) {
   .oc-finish-photo {
     scroll-margin-top: 60px;
-    background: linear-gradient(0deg, #051f19 1%, #051f19b8 20%, transparent 64%) center top / 100% 76vw no-repeat,
-      var(--finish-runner, url("/running/last-bend-phone.webp")) center top / 100% auto no-repeat #051f19;
+    background: radial-gradient(ellipse 97% 73% at 72% 0, #125841, transparent), #042e22;
   }
-  .oc-finish-photo .oc-wrap { min-height: 0; padding-block: 55vw 58px; align-items: center; text-align: center; gap: 25px; }
-  .oc-finish-photo h2 { font-size: clamp(39px, 11.25vw, 63px); }
-  .oc-finish-photo .oc-end-break { display: block; }
-}
-@media (max-width: 440px) {
-  .oc-finish-photo { --finish-runner: url("/running/last-bend-invite.webp"); }
+  .oc-line { width: 97vw; top: -33vw; right: -6vw; transform: rotate(-54deg); }
+  .oc-finish-photo .oc-wrap { min-height: 0; padding-block: 47vw max(66px,14vw); align-items: center; text-align: center; }
+  .oc-finish-photo .oc-kicker { margin-bottom: 16px; }
+  .oc-finish-photo .oc-wrap p { max-width: 18em; text-wrap: balance; font-size: clamp(17px,4.5vw,21px); margin: 16px 0 26px; }
+  .oc-finish-photo h2 { font-size: 11.75vw; margin-left: 0; }
 }
 @media (max-width: 389px) {
   #onecommit-home [data-home-nav] > div:first-child { padding-inline: 10px; }
@@ -350,6 +375,10 @@
 #app[data-scene="pace"] .oc-lanes { transform: rotate(-30deg) scale(1.22); }
 #app[data-flank="left"] .oc-lanes { right: auto; left: -9%; }
 #app[data-scene="fit"] { --field: #ffe8c5; --track:#bc7526; }
+#app[data-scene="email"] { --field: #c9e7e1; --track: #219679; }
+#app[data-scene="email"] .oc-lanes { transform: rotate(18deg) translateX(6%); }
+#app[data-scene="visit"] { --field: #b7e7ca; --track: #168963; }
+#app[data-scene="visit"] .oc-lanes { transform: rotate(20deg) scale(1.08); }
 #app .oc-path { display: none; }
 .oc-phrase { white-space: nowrap; }
 .oc-lanes { mask-image: linear-gradient(90deg, transparent 25%, black 63%); }
@@ -445,7 +474,7 @@
 .oc-chaser { stroke: #c36b22; stroke-dashoffset: -20; }
 .oc-voice-lines { width: 46px; height: 25px; color: #07845e; }
 .oc-voice-lines path { transform-origin: center; }
-#app #team .oc-lead {
+#app :is(#team,#email) .oc-lead {
   max-width: 19em;
   font-size: clamp(23px, 2.35vw, 35px);
   font-weight: 540;
@@ -491,22 +520,6 @@
   transform: translateX(5px);
 }
 #app .oc-path a:is(:hover,:focus-visible) b { opacity: 1; transform: none; }
-#app .oc-split {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: min(92%, 420px);
-  margin-top: clamp(17px, 3.7vh, 37px);
-  font-variant-numeric: tabular-nums;
-}
-.oc-split div { flex: none; display: grid; text-align: left; }
-.oc-split div:last-child { text-align: right; }
-.oc-split b { font-size: clamp(28px, 2.4vw, 36px); line-height: 1.1; letter-spacing: -.045em; font-weight: 650; color: var(--ink); }
-.oc-split small { font-size: 14px; font-weight: 530; color: var(--soft); }
-.oc-split svg { width: 100%; min-width: 64px; height: 36px; stroke-width: 2; stroke: #94b2a3; }
-.oc-ticks { stroke-width: 1.5; }
-.oc-travel { stroke: #0a7350; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1; }
-.oc-split div:last-child b { color: #08714e; }
 @media (prefers-reduced-motion: no-preference) {
   #app[data-enhanced][data-paused="false"] .oc-runner { animation: oc-lap 9s linear infinite; }
   #app[data-enhanced][data-paused="false"] .oc-chaser { animation: oc-lap 9.4s linear -.6s infinite; }
@@ -523,13 +536,7 @@
   #app[data-beat="reply"] #team .oc-lead { animation: oc-answer-in .62s cubic-bezier(.2,.75,.25,1) both; }
   #app[data-paused="false"] .oc-answer { animation: oc-answer-in .37s cubic-bezier(.2,.75,.25,1) both; }
   @keyframes oc-answer-in { from { opacity: .35; transform: translateY(9px); } to { opacity: 1; transform: none; } }
-  #app[data-paused="false"] .oc-travel { stroke-dashoffset: 1; transition: stroke-dashoffset .62s cubic-bezier(.2,.75,.25,1); }
-  #app[data-paused="false"][data-beat="faster"] .oc-travel { stroke-dashoffset: 0; }
-  #app[data-paused="false"] .oc-split b { transition: color .35s,transform .35s; }
-  #app[data-paused="false"]:not([data-beat="faster"]) .oc-split div:first-child b,
-  #app[data-beat="faster"] .oc-split div:last-child b { color: #08714e; transform: translateY(-2px); }
-  #app[data-paused="false"]:not([data-beat="faster"]) .oc-split div:last-child b,
-  #app[data-beat="faster"] .oc-split div:first-child b { color: var(--soft); }
+
 }
 @media (min-width: 820px) and (min-height: 610px) {
   .oc-detail[open] { margin-top: 9px; }
@@ -537,8 +544,7 @@
 @media (max-width: 819px), (max-height: 609px) {
   .oc-detail { margin: 10px auto 0; }
   .oc-answer { margin: 0 auto; }
-  #app .oc-split { margin-inline: auto; gap: 9px; }
-  #app #team .oc-lead { font-size: clamp(22px, 5.2vw, 30px); }
+  #app :is(#team,#email) .oc-lead { font-size: clamp(22px, 5.2vw, 30px); }
   .oc-reply-name { font-size: 15px; }
   .oc-voice-lines { width: 37px; }
 }
@@ -645,7 +651,6 @@
   .oc-reader-actions button, #onecommit-home .oc-reader-actions .oc-learn { font-size: 14px; }
   .oc-questions { align-items: center; }
   .oc-questions:has(#read-access[open]) { padding-top: 28px; gap: 17px; }
-  .oc-questions:has(#read-access[open]) > div:first-child p { margin-top: 8px; }
   #onecommit-home .oc-questions .oc-detail summary { text-align: left; }
 }
 @media (min-width: 900px) and (max-width: 1079px) {
@@ -663,21 +668,6 @@
   font-weight: 615;
   white-space: nowrap;
   background: linear-gradient(#bee9cc,#bee9cc) no-repeat left 91% / 100% .28em;
-}
-#app .oc-excerpt {
-  display: block;
-  margin: 0 0 .45em;
-  color: var(--ink);
-  font-weight: 570;
-  font-size: 1.19em;
-  letter-spacing: -.033em;
-}
-#app .oc-excerpt mark { background-size: 100% .95em; }
-#app .oc-trial {
-  fill: #d77222;
-  stroke: var(--ink);
-  stroke-width: 1.25px;
-  transform: translateX(182px);
 }
 @media (max-width: 819px), (max-height: 609px) {
   #onecommit-home [data-home-nav]::after {
@@ -705,13 +695,14 @@
     background-size: 0 .28em;
     transition: background-size 390ms cubic-bezier(.22,.82,.28,1);
   }
-  #app[data-paused="false"] #profile .oc-excerpt mark { background-size: 0 .95em; }
-  #app[data-paused="false"][data-beat="study"] #profile .oc-excerpt mark { background-size: 100% .95em; }
+  #app[data-beat="study"] #profile mark:first-child,
+  #app[data-beat="team"] #profile mark:last-child,
   #app[data-beat="reasons"] #picks .oc-lead mark,
+  #app[data-beat="saved"] #pace .oc-lead mark,
+  #app[data-beat="source"] #fit .oc-lead mark,
+  #app[data-beat="question"] #email .oc-lead mark,
   #app[data-beat="school"] #journey .oc-lead mark,
-  #app[data-beat="source"] #fit .oc-lead mark { background-size: 100% .28em; }
-  #app[data-paused="false"] .oc-trial { transition: transform .62s cubic-bezier(.2,.75,.25,1); }
-  #app[data-paused="false"]:not([data-beat="faster"]) .oc-trial { transform: translateX(0); }
+  #app[data-beat="first"] #visit .oc-lead mark { background-size: 100% .28em; }
   #app[data-paused="false"] .oc-start svg { transition: transform .3s cubic-bezier(.16,.65,.41,1.4); }
   #app[data-paused="false"] .oc-start:is(:hover,:focus-visible) svg { transform: translateY(3px); }
 }
@@ -757,7 +748,7 @@
 /* Opening a question trades the caption for its answer. Keep the original
    recording in the frame, with one point of comparison beside it. */
 .oc-question, .oc-detail[open] .oc-prompt,
-#app .oc-copy:has(.oc-detail[open]) > :is(.oc-kicker,h2,.oc-lead,.oc-split) { display: none; }
+#app .oc-copy:has(.oc-detail[open]) > :is(.oc-kicker,h2,.oc-lead) { display: none; }
 #app .oc-detail[open] {
   width: min(100%, 506px);
   margin-top: 0;
@@ -799,6 +790,25 @@
   padding: 0;
 }
 #app .oc-answer .oc-note { font-size: .855em; }
+.oc-points {
+  display: flex;
+  justify-content: space-between;
+  border-block: 1px solid #194a342a;
+  padding-block: .6em;
+  margin-block: .7em;
+  font-variant-numeric: tabular-nums;
+}
+.oc-points dt { font-size: max(13px, .75em); font-weight: 535; }
+.oc-points dd { font-size: 1.5em; font-weight: 660; color: var(--grass); letter-spacing: -.04em; }
+.oc-points small { font-size: .61em; font-weight: 500; color: var(--soft); }
+.oc-subject {
+  font-weight: 610;
+  color: var(--ink);
+  margin-bottom: 1em;
+  border-bottom: 1px solid #194a342a;
+  padding-bottom: .75em;
+  font-variant-numeric: tabular-nums;
+}
 #app .oc-reader-actions {
   border: 0;
   margin-top: 17px;
@@ -898,10 +908,290 @@
   #app .oc-answer { font-size: clamp(17px,4.55vw,20px); margin-top: 10px; }
   #app #read-explore .oc-note { font-size: clamp(14px,3.42vw,16px); text-wrap: balance; }
   #app .oc-reader-actions { margin-top: 7px; }
+  .oc-points { margin-block: 9px; padding-block: 6px; }
+  .oc-points dd { font-size: 1.35em; }
   #app .oc-reader-actions .oc-learn, #app .oc-reader-actions button { font-size: 15px; }
   .oc-mark { padding: 38px 16px 31px; margin: 9px 0 0; }
   .oc-interval span { top: 15px; }
   #app .oc-shot:not([data-clip="found"]) { padding-top: 17px; }
   #app .oc-chapter:has(.oc-detail[open]) + .oc-shot { min-height: 0; }
   #app .oc-shot[data-clip="picks"]::before, #app .oc-shot[data-clip="shortlist"]::before { opacity: .28; }
+}
+
+/* Each stop is a native scroll target. A single sticky grid above it keeps
+   the conversation and its recording together. The ordinary document is
+   still there for reduced motion, larger text, landscape and open answers. */
+.oc-stage { display: contents; }
+.oc-stop, .oc-skip, .oc-zoom { display: none; }
+@media (min-width: 320px) and (max-width: 819px) and (min-height: 548px) and (prefers-reduced-motion: no-preference) {
+  #app {
+    --pin-tour: 1;
+    --intro: clamp(198px, 25svh, 280px);
+    --mast: 61px;
+    --shelf: calc(var(--intro) + var(--mast));
+    --phone-space: calc(100svh - var(--shelf));
+    --rail: max(10px, (100vw - 495px) / 2);
+  }
+  /* Let the stage animate the transition. Native smooth fragment
+     scrolling would keep moving through the earlier, stacked layout. */
+  html:has(#app[data-sequence] :target) { scroll-behavior: auto; }
+  #app[data-pinned] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    overflow-anchor: none;
+  }
+  #app[data-pinned] .oc-stop {
+    display: block;
+    grid-column: 1;
+    height: clamp(350px, 64svh, 660px);
+    pointer-events: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  #app[data-pinned] [data-stop="visit"] { height: 100dvh; }
+  html:has(#app[data-pinned]:not([data-travelling],[data-auto="running"])) {
+    scroll-snap-type: y proximity;
+  }
+  #app[data-pinned] .oc-stage {
+    grid-area: 1 / 1 / -1;
+    position: sticky;
+    align-self: start;
+    top: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: clip;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: var(--shelf) minmax(0,1fr);
+  }
+  #app[data-pinned] .oc-field {
+    display: block;
+    grid-area: 1 / 1 / -1;
+    position: relative;
+    align-self: stretch;
+    height: auto;
+    margin-top: calc(var(--shelf) - 42px);
+    overflow: clip;
+    --run-glow: 50%;
+  }
+  /* Paint the same track behind the opening phone before hydration.
+     The no-script layout still scrolls through ordinary chapters. */
+  #app:not([data-enhanced]) .oc-field {
+    display: block;
+    position: absolute;
+    top: calc(var(--shelf) - 42px);
+    height: calc(var(--phone-space) + 42px);
+  }
+  #app:not([data-enhanced]) .oc-field :is(.oc-map,.oc-lanes),
+  #app:not([data-enhanced]) [data-clip="found"]::before { display: none; }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-field::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22%;
+    background: linear-gradient(var(--page), transparent);
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-field::before {
+    background: radial-gradient(ellipse 74% 72% at 50% 61%, var(--field), transparent 100%);
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-photo {
+    background-image: url("/riley/track-bend-mobile.webp");
+    mask-image: linear-gradient(transparent, #000 36%, #000);
+    inset: 0;
+  }
+  #app[data-pinned] .oc-map { width: 152%; max-width: 850px; }
+  #app[data-pinned] .oc-lanes {
+    top: -9%;
+    width: 140%;
+    right: -20%;
+    left: auto;
+    opacity: .39;
+    mask-image: linear-gradient(transparent 5%, #000 43%);
+    transition: opacity .36s, transform .75s cubic-bezier(.2,.8,.2,1);
+  }
+  #app[data-pinned]:is([data-scene="found"],[data-scene="goals"],[data-scene="picks"],[data-scene="shortlist"],[data-scene="journey"]) .oc-lanes { opacity: 0; }
+  #app[data-pinned] :is(.oc-chaser,.oc-runner) { display: none; }
+  #app[data-pinned] .oc-shot::before { display: none; }
+  /* Keep both swipe directions warm. More distant phones would otherwise
+     overlap this viewport and defeat the browser's lazy poster loading. */
+  #app[data-pinned] .oc-shot[data-inactive]:not([data-adjacent]) .oc-phone { display: none; }
+  #app[data-pinned] .oc-stage :is(.oc-chapter,.oc-shot) {
+    position: relative;
+    grid-column: 1;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    margin: 0 auto;
+    transition: none;
+  }
+  #app[data-pinned] .oc-stage .oc-chapter:not([data-current]) { visibility: hidden; pointer-events: none; }
+  #app[data-pinned] .oc-stage :is(#found,.oc-chapter),
+  #app:not([data-enhanced]) #found {
+    grid-row: 1 !important;
+    padding: var(--mast) 4.5vw 0;
+    justify-content: center;
+    min-height: var(--shelf);
+    scroll-margin-top: 0;
+  }
+  #app[data-pinned] .oc-stage .oc-shot {
+    grid-row: 2 !important;
+    padding: 0 0 max(14px, env(safe-area-inset-bottom));
+    margin: 0;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-stage [data-shot] {
+    --screen: min(64vw, 342px, 100vw - 136px, (var(--phone-space) - 42px) * .46);
+  }
+  #app:not([data-enhanced]) .oc-shot[data-clip="found"] {
+    padding: 0 0 14px;
+    min-height: var(--phone-space);
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-phone {
+    padding: 6px;
+    transition: none;
+    box-shadow: inset 0 0 0 1px #31342f, inset 0 0 0 2px #92998e, inset 0 0 0 3px #232922,
+      0 4px 5px #09291a26, 0 20px 32px -14px #14352a69;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) :is(#found,.oc-chapter) .oc-kicker {
+    margin-bottom: clamp(5px,1svh,13px);
+    font-size: clamp(13.5px,1.83svh,16px);
+    gap: 8px;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-orb {
+    width: 1.05em;
+    box-shadow: 0 0 0 4px #ffe4be8a;
+    animation: none;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found h1 {
+    font-size: min(10.25vw, 5.22svh, 58px);
+    line-height: 1;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-lead,
+  #app[data-pinned] .oc-chapter:not(#found) .oc-lead {
+    font-size: clamp(16px, 2.13svh, 21px);
+    max-width: 24em;
+    margin-top: clamp(6px,1svh,12px);
+    line-height: 1.25;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-itinerary { display: none; }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-invites { margin-top: 3px; }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-start {
+    color: var(--grass);
+    background: transparent;
+    padding: 0 10px;
+    min-height: 44px;
+    gap: 8px;
+    font-size: 16px;
+  }
+  #app[data-pinned] .oc-chapter:not(#found) h2 {
+    font-size: min(9vw,4.6svh,53px);
+    letter-spacing: -.046em;
+    line-height: 1.03;
+  }
+  #app[data-pinned] #goals.oc-chapter h2 {
+    font-size: min(6.95vw,3.48svh,43px);
+    line-height: 1.09;
+    letter-spacing: -.036em;
+  }
+  #app[data-pinned] :is(#team,#email).oc-chapter .oc-lead {
+    font-size: clamp(17px,2.5svh,26px);
+    max-width: 19em;
+  }
+  #app[data-pinned] .oc-reply-name { margin-bottom: 3px; font-size: 14px; }
+  #app[data-pinned] .oc-detail { margin-top: 0; width: 100%; }
+  #app[data-pinned] .oc-detail summary { font-size: 15.5px; gap: 6px; }
+  /* The chart or explanation replaces the original line and borrows
+     room from the screen. No nested scroll area or second phone. */
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) .oc-chapter[inert] { display: none; }
+  #app[data-pinned] .oc-stage .oc-chapter:not(#found)[data-current]:has(.oc-detail[open]) {
+    height: auto;
+    min-height: 0;
+    padding: calc(var(--mast) + 11px) 5vw 7px;
+  }
+  #app[data-pinned] .oc-chapter:has(.oc-detail[open]) + .oc-shot { container-type: size; }
+  #app[data-pinned] .oc-chapter:has(.oc-detail[open]) + .oc-shot .oc-phone {
+    --screen: min(64vw, 342px, 100vw - 136px, (100cqh - 21px) * .46);
+  }
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) .oc-field {
+    grid-row: 2;
+    margin: 0;
+  }
+  #app[data-pinned] :is(.oc-motion,.oc-zoom), #app[data-pinned] .oc-skip button {
+    background: #f8f8f2dc;
+    border: 1px solid #15493324;
+    color: var(--grass);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: grid;
+    place-items: center;
+  }
+  #app[data-pinned] .oc-motion {
+    left: var(--rail);
+    top: auto;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: auto;
+  }
+  #app[data-pinned] .oc-skip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    position: absolute;
+    right: var(--rail);
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #app[data-pinned] .oc-skip button[aria-disabled="true"] { visibility: hidden; }
+  #app[data-pinned] .oc-count {
+    color: var(--soft);
+    font-weight: 490;
+    font-size: 12px;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  #app[data-pinned] .oc-count b { color: var(--grass); font-weight: 720; }
+  #app[data-pinned] .oc-skip button:active, #app[data-pinned] :is(.oc-motion,.oc-zoom):active { background: var(--mint); }
+
+  /* A tap trades the caption for a larger view. Playback and the native
+     scroll stops stay in place. Keep every control outside the video. */
+  #app[data-pinned] .oc-zoom {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: calc(55px + max(20px, env(safe-area-inset-bottom)));
+    left: var(--rail);
+  }
+  #onecommit-home[data-reading] #app .oc-zoom,
+  #app:not([data-large]) .oc-zoom svg:last-child,
+  #app[data-large] .oc-zoom svg:first-child { display: none; }
+  #onecommit-home:not([data-reading]) #app[data-pinned] .oc-phone { cursor: zoom-in; }
+  #app[data-pinned][data-large] {
+    --bar: calc(58px + max(14px, env(safe-area-inset-bottom)));
+  }
+  #app[data-pinned][data-large] .oc-stage { grid-template-rows: var(--mast) minmax(0,1fr); }
+  #app[data-pinned][data-large] .oc-field { margin-top: var(--mast); }
+  #app[data-pinned][data-large] .oc-chapter { visibility: hidden; }
+  #app[data-pinned][data-large] .oc-stage .oc-shot {
+    padding: 8px 0 var(--bar);
+    --screen: min(100vw - 36px, 440px, (100dvh - var(--mast) - var(--bar) - 28px) * .46);
+  }
+  #onecommit-home:not([data-reading]) #app[data-pinned][data-large] .oc-phone { cursor: zoom-out; }
+  #app[data-pinned][data-large] .oc-skip {
+    right: 50%;
+    transform: translateX(50%);
+    flex-direction: row;
+    gap: clamp(6px, 2vw, 14px);
+  }
+  #app[data-pinned][data-large] .oc-zoom {
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: auto;
+    right: var(--rail);
+    background: var(--grass);
+    color: white;
+  }
 }

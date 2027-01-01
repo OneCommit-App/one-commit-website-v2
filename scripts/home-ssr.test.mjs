@@ -24,13 +24,15 @@ function checkTour(tour) {
   const scenes = [
     ["found", /finds an 800m in 1:56 and a 1600m in 4:22/],
     ["goals", /Talk to Riley is the main action.*Type instead.*voice welcome/],
-    ["team", /Tap Team.*original words.*training together/],
+    ["team", /asks what you want.*coach.*answer.*trains together/],
     ["profile", /Review your profile.*800m result.*3\.8 GPA.*biology.*Midwest.*D3.*highlights biology/],
     ["picks", /reveals five schools.*reason.*Cedarveil.*800m.*Juniper Ferry.*biology.*Windrove.*Midwest/],
     ["shortlist", /estimated freshman ranges.*outdoor 800m time of 1:56.00/],
-    ["pace", /faster 800m time.*reset.*without editing.*personal best/],
-    ["journey", /Open a saved school from Journey.*GPA/],
-    ["fit", /800m time and GPA.*season and source/],
+    ["pace", /five schools to two.*Journey.*Cedarveil.*81.*Juniper Ferry.*78/, "saved"],
+    ["fit", /800m time and GPA.*season and source.*Coach Alex Lake/],
+    ["email", /write to Coach Lake.*biology.*review.*hasn’t been sent/],
+    ["journey", /Cedarveil.*Your move.*Journey.*Review your first email/],
+    ["visit", /visit prep.*team, costs and classes.*pin.*overlapping practice/],
   ];
   const chapters = tour.match(/<div\b[^>]* data-chapter="[^"]*"[^>]*>/g) || [];
   const shots = tour.match(/<figure\b[^>]* data-shot="\d+"[^>]*>[\s\S]*?<\/figure>/g) || [];
@@ -39,9 +41,9 @@ function checkTour(tour) {
   assert.equal(shots.length, scenes.length);
   assert.equal((tour.match(/<video\b/g) || []).length, scenes.length);
   assert.doesNotMatch(tour, /<source\b|<iframe\b|<form\b|<textarea\b|<input\b|class="rt-|data-preview-controls/);
-  assert.doesNotMatch(tour, / data-(?:inactive|enhanced)=| (?:hidden|inert)=/, "all nine posters must be available before hydration");
+  assert.doesNotMatch(tour, / data-(?:inactive|enhanced)=| (?:hidden|inert)=/, "all tour posters must be available before hydration");
 
-  for (const [index, [id, description]] of scenes.entries()) {
+  for (const [index, [id, description, clip = id]] of scenes.entries()) {
     const shot = shots[index];
     assert(chapters[index].includes(` data-chapter="${index}"`) && chapters[index].includes(` id="${id}"`), id);
     assert.match(shot, new RegExp(`^<figure\\b[^>]* data-shot="${index}"`), id);
@@ -52,7 +54,7 @@ function checkTour(tour) {
     const video = shot.match(/<video\b[^>]*>/i)?.[0];
     assert(video, `${id} must render a video`);
     for (const attr of [
-      'data-recording=""', `data-src="/recordings/${id}.mp4"`, `poster="/recordings/${id}.webp"`,
+      'data-recording=""', `data-src="/recordings/${clip}.mp4"`, `poster="/recordings/${clip}.webp"`,
       'width="736"', 'height="1600"', 'preload="none"', 'aria-hidden="true"',
     ]) assert(video.includes(" " + attr), `${id} is missing ${attr}`);
     assert.equal(video.includes(' loading="lazy"'), index !== 0, "only load later posters lazily");
@@ -164,8 +166,8 @@ try {
   assert.doesNotMatch(textContent(tour), /\b(?:Hugh|Fielding|he|his|him)\b/i, "tell the story from the visitor’s perspective");
   const asides = [...tour.matchAll(/<details class="oc-detail"[^>]*><summary><span class="oc-prompt">([^<]+)<\/span>[\s\S]*?<\/details>/g)];
   assert.deepEqual(asides.map(m => m[1]), [
-    "Meet Riley", "How do I fix a detail?", "How we match", "Find schools by division",
-    "What changed?", "How does OneScore work?", "What should I ask the coach?",
+    "Meet Riley", "Change a detail", "How we match", "Why is one out of range?",
+    "How does OneScore work?", "Check the source", "Read the draft", "Find schools by division",
   ]);
   for (const [, label] of asides) assert(label.trim().length > 0);
   assert.match(asides[0][0], /Type instead/);
@@ -175,20 +177,20 @@ try {
   assert.match(textContent(tour), /In the app, tap 1:55–2:11 to see the season and source/);
   assert.doesNotMatch(tour, /offers? biology|comes from Cedarveil’s \d{4} outdoor results/);
   assert.match(asides[2][0], /href="\/how-it-works#comparisons"[^>]*data-read="how-it-works"/);
-  assert.match(asides[3][0], /href="\/explore"/);
+  assert.match(asides[7][0], /href="\/explore"/);
   assert.doesNotMatch(first, /D3 track|Division III teams/i);
-  assert.match(textContent(asides[3][0]), /reporting track or cross country in 2024–25/);
-  assert.match(asides[3][0], /Compare teams, majors and costs/);
-  assert.match(asides[3][0], /Scores and ranges vary by team and event/);
+  assert.match(textContent(asides[7][0]), /reporting track or cross country in 2024–25/);
+  assert.match(asides[7][0], /Compare teams, majors and costs/);
+  assert.match(asides[7][0], /Scores and ranges vary by team and event/);
   for (const { code, schools } of directoryLevels) {
-    assert(asides[3][0].includes(`href="/explore#division=${code}"`), code);
-    assert(asides[3][0].includes(`<strong>${code}</strong><span>${schools}</span>`), code);
+    assert(asides[7][0].includes(`href="/explore#division=${code}"`), code);
+    assert(asides[7][0].includes(`<strong>${code}</strong><span>${schools}</span>`), code);
   }
   // The two answers use one school each, with the same axis and range
   // endpoints as the native comparison. Readable even before hydration.
   for (const [index, school, fast, slow, result] of [
     [2, "Juniper Ferry", "1:52", "2:07", "Your 1:56 is in range."],
-    [4, "Foxmere", "1:48", "1:55", "Your 1:56 is one second outside. A 1:55 would be in range."],
+    [3, "Foxmere", "1:48", "1:55", "Your 1:56 is one second outside. A 1:55 would be in range."],
   ]) {
     const section = asides[index][0];
     assert.equal((section.match(/data-range=/g) || []).length, 1);
@@ -197,11 +199,16 @@ try {
     assert(section.includes("<span>" + slow + "</span><span>" + fast + "</span>"));
     assert.doesNotMatch(section, /<dl>|<table>/, "one explanation should not repeat the list in the app");
   }
-  assert.match(asides[4][0], /1:56 stays on your profile/);
-  assert.match(asides[4][0], /data-read="comparison"/);
-  assert.match(tour, /Four schools in range at 1:56. Five in range at 1:55./);
-  assert.match(asides[5][0], /<em>81<\/em>.*Cedarveil.*800m.*3\.8 GPA.*3\.77/);
-  assert.match(asides[5][0], /OneScore estimates fit.*can’t tell you if you’ll get in or make the team/);
+  assert.match(asides[3][0], /1:56 stays on your profile/);
+  assert.match(asides[3][0], /data-read="comparison"/);
+  assert.match(asides[3][0], /Try a time.*compare a 1:55 at Foxmere/);
+  assert.match(textContent(tour), /1:56 is in the estimated first-year range at four of the five schools/);
+  assert.match(asides[4][0], /<em>81<\/em>.*Cedarveil.*800m.*3\.8 GPA.*3\.77/);
+  assert.match(asides[4][0], /Unknown team need.*OneScore estimates fit.*can’t predict an offer/);
+  const points = [...asides[4][0].matchAll(/<dd>(\d+)<small>\/(\d+)<\/small><\/dd>/g)];
+  assert.deepEqual(points.map(([, score, max]) => [Number(score), Number(max)]), [[26, 40], [30, 30], [5, 10], [20, 20]]);
+  assert.equal(points.reduce((sum, [, n]) => sum + Number(n), 0), 81);
+  assert.match(textContent(asides[6][0]), /2027 800m \| 1:56 Hi Coach Lake, I ran 1:56 in the 800 and want to study biology\. How often do your 800 runners train together\?/);
 
   const storeLinks = storeActions(markup, "/");
   const primary = storeLinks.get("home_hero");
@@ -251,11 +258,15 @@ try {
     "Tell me a little bit about yourself.",
     "D1, D2, D3, NAIA or JUCO?",
     "Your AI recruiting coach",
-    "I found five schools.",
+    "Your first five schools.",
+    "Keep two schools.",
+    "Write to Coach Lake.",
+    "Will biology lab overlap practice?",
     "Your 1:56 stays on your profile.",
     "Find colleges",
     "Meet Riley",
-    "You run. Riley helps with the rest.",
+    "Your commitment",
+    "“Coach, I’m in.”",
     "Only approved accounts can email coaches through Outlook.",
     "You approve each email. Test accounts send only to a test inbox.",
   ]) assert(copy.includes(requiredText), `server HTML is missing: ${requiredText}`);
