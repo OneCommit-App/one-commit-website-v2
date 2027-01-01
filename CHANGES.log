@@ -54,3 +54,7 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2027-01-01 00:05 ET | Codex | CLAIM | lane: keep linked tour titles below the fixed navigation | files: homepage CSS and chapter browser test | evidence: WebKit fragment alignment can hide a heading when a shared link loads | risks/next: reproduce with reduced motion and verify native fragment positioning
 2027-01-01 00:06 ET | Codex | DONE | lane: keep tour headings below the navigation | files: app/race.css and scripts/chapter-browser.test.mjs | evidence: all three cases failed before and passed after in each browser, then eight cold link checks passed | risks/next: repeat on the production domain after checks
+
+2027-01-01 00:46 ET | Codex | CLAIM | lane: mobile app tour | files: homepage CSS, tour, playback, inline reader and browser checks | evidence: separate stops leave the athlete and the app out of sync on a phone | risks/next: verify scroll, playback, motion preferences, orientation, deep links and invitation handoff
+
+2027-01-01 00:49 ET | Codex | DONE | lane: mobile app tour | files: homepage CSS, tour, playback, inline reader and browser checks | evidence: both local browsers kept one phone in view through all nine stops, restored focus, and preserved the open answer after rotation | risks/next: run the full release checks, verify production and confirm device feel separately

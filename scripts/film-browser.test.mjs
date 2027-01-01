@@ -40,8 +40,49 @@ async function checkCaptions(page, expected) {
 
 async function jump(page, index, narrow = false) {
   const region = narrow ? "shot" : "chapter"
-  await page.locator(`[data-${region}="${index}"]`).evaluate(el =>
-    el.scrollIntoView({ behavior: "instant", block: "center" }))
+  await page.locator(`[data-${region}="${index}"]`).evaluate((el, id) => {
+    const stop = document.querySelector(`#app[data-pinned] [data-stop="${id}"]`)
+    const target = stop || el
+    target.scrollIntoView({ behavior: "instant", block: stop ? "start" : "center" })
+  }, steps[index])
+}
+
+// A pinned scene has one readable answer and one corresponding screen. Sample
+// geometry after the entrance, independently of when video playback starts.
+async function pinnedScene(page, index) {
+  const id = steps[index]
+  await page.waitForFunction(id => {
+    const root = document.querySelector("#app[data-pinned]")
+    if (root?.dataset.scene !== id) return false
+    return [...root.querySelectorAll("[data-current] .oc-copy, [data-shot]:not([inert]) .oc-phone")]
+      .every(el => el.getAnimations().length === 0)
+  }, id)
+  const state = await page.locator("#app").evaluate(root => {
+    const visible = selector => [...root.querySelectorAll(selector)].filter(el =>
+      el.offsetWidth && getComputedStyle(el).visibility === "visible" && Number(getComputedStyle(el).opacity) > 0)
+    const chapters = visible("[data-chapter]")
+    const shots = visible("[data-shot]")
+    const nav = document.querySelector("[data-nav-bar]").getBoundingClientRect()
+    const rect = el => el?.getBoundingClientRect().toJSON()
+    const copy = rect(chapters[0]?.querySelector(".oc-copy"))
+    const phone = rect(shots[0]?.querySelector(".oc-phone"))
+    const controls = visible("button[data-motion], [data-previous], [data-next]").map(rect)
+    return {
+      chapters: chapters.map(ch => [ch.id, ch.hasAttribute("data-current"), ch.inert]),
+      screens: shots.map(s => [s.dataset.clip, s.dataset.shot, s.inert]),
+      caption: shots[0]?.querySelector("figcaption").textContent,
+      count: root.querySelector("[data-number]").textContent,
+      nav: nav.bottom, copy, phone, controls,
+    }
+  })
+  assert.deepEqual(state.chapters, [[id, true, false]])
+  assert.deepEqual(state.screens, [[id, String(index), false]])
+  assert.equal(state.count, String(index + 1).padStart(2, "0"))
+  assert.match(state.caption, [/1600m/, /Talk to Riley/, /Tap Team/, /3\.8 GPA/, /Juniper Ferry/, /freshman ranges/, /reset/, /Journey/, /season and source/][index])
+  const { width, height } = page.viewportSize()
+  const inside = r => r.top >= state.nav - 1 && r.bottom <= height + 1 && r.left >= -1 && r.right <= width + 1
+  assert(state.controls.length === (index ? 3 : 2) && state.controls.every(inside), JSON.stringify(state))
+  assert(inside(state.copy) && inside(state.phone) && state.copy.bottom <= state.phone.top + 1, JSON.stringify(state))
 }
 
 async function playing(page, index, story = false) {
@@ -181,12 +222,16 @@ if (source) {
     }
     for (const [width, height] of [[1440, 900], [1024, 768], [393, 852], [320, 568], [844, 390]]) {
       const small = width < 820 || height < 610
+      const pinned = width < 820 && height >= 548
       await test(`${width}×${height} plays exactly the visible screen, loops and pauses offscreen`, async () => {
         await fixture(width, height, "normal", async (page, clips) => {
-          if (small) await jump(page, 0, true)
+          assert.equal(await page.locator("#app[data-pinned]").count(), Number(pinned))
+          if (small && !pinned) await jump(page, 0, true)
           await playing(page, 0)
+          if (pinned) await pinnedScene(page, 0)
           assert.deepEqual([...clips], ["/recordings/" + steps[0] + ".mp4"])
-          assert.equal(await page.locator("[data-shot][inert]").count(), small ? 0 : steps.length - 1)
+          assert.equal(await page.locator("[data-shot][inert]").count(), small && !pinned ? 0 : steps.length - 1)
+          assert.equal(await page.locator("[data-chapter][inert]").count(), pinned ? steps.length - 1 : 0)
           await player(page, 0).evaluate(v => { v.currentTime = v.duration - .16 })
           await page.waitForFunction(() => {
             const v = document.querySelector("video[data-recording]")
@@ -195,8 +240,14 @@ if (source) {
           for (let i = 1; i < steps.length; i++) {
             await jump(page, i, small)
             await playing(page, i)
+            if (pinned) await pinnedScene(page, i)
           }
           assert.equal(clips.size, steps.length)
+          if (pinned) {
+            await page.getByRole("button", { name: "Finish the tour" }).tap({ scroll: "none" })
+            await page.waitForFunction(() => document.querySelector(".oc-finish-photo").getBoundingClientRect().top < 100)
+            assert.equal(await page.locator("#read-access[open]").count(), 0)
+          }
           await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }))
           await playing(page, -1)
           await jump(page, 0, small)
@@ -205,16 +256,26 @@ if (source) {
       })
     }
 
-    await test("a phone shows the athlete’s answer from the start when the second recording comes into view", async () => {
-      await fixture(393, 852, "normal", async page => {
-        await page.waitForFunction(() => {
-          const shot = document.querySelector('[data-shot="1"] video')
-          return document.querySelector('#app').dataset.step === '1' &&
-            shot.getBoundingClientRect().bottom < innerHeight && shot.currentTime > .05 && !shot.paused
-        }, undefined, { timeout: 22500 })
-        const t = await player(page, 1).evaluate(v => v.currentTime)
-        assert(t < 1.5, `The answer was already ${t}s in`)
-        assert.equal(await page.locator('#app').getAttribute('data-auto'), 'running')
+    await test("a phone loops the opening without moving and lets the athlete step both ways", async () => {
+      await fixture(393, 852, "normal", async (page, clips) => {
+        await playing(page, 0)
+        await page.waitForFunction(() => document.querySelector("video").currentTime > 4)
+        await page.waitForFunction(() => document.querySelector("video").currentTime < 1)
+        assert.equal(await page.evaluate(() => scrollY), 0)
+        assert.equal(await page.locator("#app").getAttribute("data-auto"), "manual")
+        assert.deepEqual([...clips], ["/recordings/found.mp4"])
+        await page.getByRole("button", { name: "Next scene" }).tap({ scroll: "none" })
+        await playing(page, 1)
+        await pinnedScene(page, 1)
+        assert.equal(await page.locator("#app [role=status]").textContent(), "2 of 9. Your goals")
+        await active(page, 1).tap()
+        await playing(page, -1)
+        await page.getByRole("button", { name: "Previous scene" }).tap({ scroll: "none" })
+        await pinnedScene(page, 0)
+        await playing(page, -1)
+        assert.equal(await active(page, 0).getAttribute("aria-label"), "Play videos")
+        await active(page, 0).tap()
+        await playing(page, 0)
       })
     })
 
@@ -246,30 +307,25 @@ if (source) {
           const start = page.locator('a[href="#goals"]:is(.oc-start,.oc-down)')
           if (width < 800) await start.tap()
           else await start.click()
-          await page.waitForFunction(narrow => {
+          await page.waitForFunction(() => {
             const root = document.getElementById("app")
-            const target = document.querySelector(narrow ? '[data-shot="0"] video' : "#goals")
-            return root.dataset.auto === "running" && (narrow
-              ? target.getBoundingClientRect().bottom <= innerHeight &&
-                Number(document.querySelector("[data-home-nav]").style.getPropertyValue("--tour-read")) > 0
-              : Math.abs(target.getBoundingClientRect().top) < 2)
-          }, width < 800)
-          const current = width < 800 ? 0 : 1
-          await playing(page, current)
+            const target = document.querySelector(root.hasAttribute("data-pinned") ? '[data-stop="goals"]' : "#goals")
+            return root.dataset.auto === "running" && root.dataset.scene === "goals" &&
+              Math.abs(target.getBoundingClientRect().top) < 2
+          })
+          await playing(page, 1)
+          let current = 1
           if (width < 800) {
-            await page.waitForFunction(() => {
-              const nav = document.querySelector("[data-home-nav]").getBoundingClientRect()
-              const stop = document.querySelector('[data-shot="0"]').getBoundingClientRect()
-              return Math.abs(stop.top - nav.bottom) < 1.5
-            })
-            const scene = await page.locator('[data-shot="0"]').evaluate(el => ({
-              end: Math.max(
-                el.querySelector("video").getBoundingClientRect().bottom,
-                el.querySelector("button[data-motion]").getBoundingClientRect().bottom,
-              ),
-              next: el.nextElementSibling.querySelector(".oc-copy").getBoundingClientRect().top,
-            }))
-            assert(scene.end < height && scene.next >= height, JSON.stringify(scene))
+            const t = await player(page, 1).evaluate(v => v.currentTime)
+            assert(t < 1.5, `The answer was already ${t}s in`)
+            await pinnedScene(page, 1)
+            assert.equal(await page.locator("#app [role=status]").textContent(), "")
+            assert(await page.locator("[data-home-nav]").evaluate(el => Number(el.style.getPropertyValue("--tour-read")) > 0))
+            // Follow one whole recording without further input.
+            await page.locator('#app[data-auto="running"][data-scene="team"]').waitFor({ timeout: 13000 })
+            current = 2
+            await playing(page, current)
+            await pinnedScene(page, current)
           }
           await page.waitForFunction(i =>
             parseFloat(document.querySelectorAll("button[data-motion]")[i].style.getPropertyValue("--clip-arc")) > 0, current)
@@ -312,9 +368,9 @@ if (source) {
       }
     })
 
-    await test("incoming controls take keyboard focus on the first frame of both desktop tours", async () => {
-      for (const story of [false, true]) {
-        await fixture(1366, 820, "normal", async page => {
+    await test("incoming controls take keyboard focus on the first frame of each pinned tour", async () => {
+      for (const [width, height, story] of [[1366, 820, false], [1366, 820, true], [393, 852, false]]) {
+        await fixture(width, height, "normal", async page => {
           await playing(page, 0, story)
           await active(page, 0).focus()
           await page.locator('[data-shot="1"]').evaluate(shot => {
@@ -351,7 +407,12 @@ if (source) {
         await page.keyboard.press("Space")
         await playing(page, 1)
         await page.setViewportSize({ width: 390, height: 844 })
-        await page.locator("[data-shot][inert]").first().waitFor({ state: "detached" })
+        await page.locator("#app[data-pinned]").waitFor()
+        await jump(page, 2, true)
+        await playing(page, 2)
+        await pinnedScene(page, 2)
+        await page.setViewportSize({ width: 844, height: 390 })
+        await page.locator("#app[data-pinned], [data-shot][inert], [data-chapter][inert]").first().waitFor({ state: "detached" })
         await jump(page, 2, true)
         await playing(page, 2)
         await page.setViewportSize({ width: 1280, height: 720 })
@@ -367,6 +428,7 @@ if (source) {
     for (const kind of ["reduced", "metered", "static", "unsupported"]) {
       await test(kind + " provides the full story from posters without fetching a movie", async () => {
         await fixture(393, 852, kind, async (page, clips) => {
+          assert.equal(await page.locator("#app[data-pinned], [data-chapter][inert], [data-shot][inert], .oc-skip:visible").count(), 0)
           for (let i = 0; i < steps.length; i++) {
             await jump(page, i, true)
             assert(await player(page, i).isVisible())

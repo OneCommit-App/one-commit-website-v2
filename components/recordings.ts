@@ -6,8 +6,6 @@ export function attachRecordings(root: HTMLElement): () => void {
   const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection
   const limitMotion = () => reduced.matches || connection?.saveData === true
   const visible = new Map<HTMLVideoElement, number>()
-  const wideTour = window.matchMedia('(min-width: 820px) and (min-height: 610px)')
-  const opening = root.querySelector('video[data-recording]')
   const controls = root.querySelectorAll<HTMLButtonElement>('button[data-motion]')
   let current: HTMLVideoElement | undefined
   let revision = 0
@@ -28,15 +26,6 @@ export function attachRecordings(root: HTMLElement): () => void {
     if (!document.hidden && !stopped() && !root.hasAttribute('data-travelling')) {
       for (const [clip, ratio] of visible) {
         if (!ratio || !clip.dataset.src || clip.closest('[data-inactive="true"],[hidden]')) continue
-        // The opening is visible from the start. Later mobile scenes first
-        // bring the words into view. Keep the poster during that beat so
-        // the action doesn't happen below the fold. Manual scrolling
-        // hands playback straight back to the usual visibility rules.
-        if (clip !== opening && !wideTour.matches && root.dataset.auto === 'running' &&
-          !clip.hasAttribute('src') && ratio < .94) {
-          const { height } = clip.getBoundingClientRect()
-          if (ratio * height < .9 * (innerHeight - 92)) continue
-        }
         // The incoming shot can still have computed visibility:hidden on the
         // first frame of a crossfade. Its geometry stays still, so another
         // intersection callback may never fire. data-inactive owns that state.
@@ -78,7 +67,7 @@ export function attachRecordings(root: HTMLElement): () => void {
       }
     }
     select()
-  }, { threshold: [0, 0.00001, ...Array.from({ length: 100 }, (_, i) => (i + 1) / 100)] })
+  }, { threshold: [0, 0.00001, .1, .25, .4, .5, .6, .75, .9, 1] })
 
   function scan() {
     for (const clip of visible.keys()) {
@@ -132,81 +121,302 @@ export function attachRecordings(root: HTMLElement): () => void {
   }
 }
 
-/** Use one real video per section at every size. Only wide screens pin the
- * phone in place. With no script, all posters flow beside their copy. */
+/** Keep one source of truth for the caption, media and controls. The tall
+ * phone layout has normal scroll stops behind one sticky stage. Measure its
+ * stride on layout changes, never all nine clips in the scroll handler. */
 export function attachTour(root: HTMLElement): () => void {
   const wide = window.matchMedia('(min-width: 820px) and (min-height: 610px)')
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-chapter]'))
   const shots = Array.from(root.querySelectorAll<HTMLElement>('[data-shot]'))
   if (!chapters.length || !('IntersectionObserver' in window)) return () => {}
+  const stops = Array.from(root.querySelectorAll<HTMLElement>('[data-stop]'))
+  const home = root.closest('#onecommit-home')
+  const navigation = home?.querySelector<HTMLElement>('[data-home-nav]')
+  const before = root.querySelector<HTMLButtonElement>('[data-previous]')
+  const after = root.querySelector<HTMLButtonElement>('[data-next]')
+  const number = root.querySelector<HTMLElement>('[data-number]')
+  const copies = chapters.map(ch => ch.querySelector<HTMLElement>('.oc-copy'))
+  const shells = shots.map(shot => shot.querySelector<HTMLElement>('.oc-phone'))
+  const announcement = root.querySelector<HTMLElement>('[data-announcement]')
+  const limit = chapters.length - 1
+  const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection
+  const clamp = (n: number) => Math.max(0, Math.min(limit, n))
   let frame = 0
   let active = -1
+  let pinned = false
+  let inStory = true
+  let start = 0
+  let stride = 1
+  let animations: Animation[] = []
+  let runner: ReturnType<typeof followRunner> | undefined
   root.dataset.enhanced = 'true'
 
-  function measure() {
-    frame = 0
-    const view = window.innerHeight
-    let next = 0
-    let best = Infinity
-    const regions = wide.matches ? chapters : shots
-    for (const [i, region] of regions.entries()) {
-      const rect = region.getBoundingClientRect()
-      const distance = Math.abs(rect.top + rect.height / 2 - view / 2)
-      if (distance < best) {
-        best = distance
-        next = i
-      }
+  function cancelSwipe() {
+    for (const animation of animations) animation.cancel()
+    animations = []
+  }
+
+  let last = 0
+  let settle = 0
+  function resetPull(animated = false) {
+    clearTimeout(settle)
+    if (animated) animations = animations.filter(item => item.playState === 'running')
+    for (const item of [shells[active], copies[active]]) {
+      if (!item?.style.transform) continue
+      const transform = item.style.transform
+      item.style.removeProperty('transform')
+      if (animated && item.animate) animations.push(item.animate([{ transform }, { transform: 'none' }],
+        { duration: 235, easing: 'cubic-bezier(.18,.8,.27,1)' }))
     }
+  }
+
+  // Give even a short drag immediate feedback. A release between native
+  // stops lets the phone settle without ever writing the visitor's scroll.
+  function pull(position: number) {
+    const offset = position - active
+    const delta = position - last
+    last = position
+    if (!delta || root.dataset.paused !== 'false' || root.dataset.auto === 'running' ||
+      root.hasAttribute('data-travelling') || home?.hasAttribute('data-reading')) return
+    if (offset * delta <= 0) return resetPull(true)
+    const shell = shells[active]
+    const copy = copies[active]
+    if (!shell || !copy) return
+    const amount = offset * 2
+    const tilt = (-2.6 * amount).toFixed(2)
+    const x = (-13 * amount).toFixed(2)
+    const scale = (1 - .05 * Math.abs(amount)).toFixed(3)
+    shell.style.transform = `translate3d(${x}%,0,0) rotate(${tilt}deg) scale(${scale})`
+    copy.style.transform = `translate3d(0,${(-11 * amount).toFixed(1)}px,0)`
+    clearTimeout(settle)
+    settle = window.setTimeout(() => resetPull(true), 115)
+  }
+
+  function swipe(from: number, to: number) {
+    cancelSwipe()
+    resetPull()
+    if (from < 0 || !pinned || root.dataset.paused !== 'false' ||
+      root.hasAttribute('data-travelling') || home?.hasAttribute('data-reading') || !Element.prototype.animate) return
+    // An interrupted swipe always yields to the latest scene. Only transform
+    // and opacity animate, without putting the other clips on GPU layers.
+    const sign = Math.sign(to - from)
+    const easing = 'cubic-bezier(.17,.77,.2,1)'
+    const shell = shells[to]
+    const copy = copies[to]
+    if (shell) animations.push(shell.animate([
+      { opacity: .42, transform: `translate3d(${sign * 58}%,${sign * 6}%,0) rotate(${sign * 5}deg) scale(.92)` },
+      { opacity: 1, offset: .45 },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 475, easing }))
+    if (copy) animations.push(copy.animate([
+      { opacity: .12, transform: `translate3d(0,${sign * 23}px,0)` },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 355, easing }))
+  }
+
+  function select(next: number) {
     if (active === next) return
-    // The initial layout stacks the posters. Animate subsequent changes
-    // only, or every inactive screen momentarily shows through the first.
     if (active !== -1) root.dataset.settled = 'true'
+    if (pinned && active >= 0) runner?.reader?.visit(chapters[next])
     const focused = document.activeElement
-    const carryFocus = wide.matches && !!focused && shots.some(shot => shot.contains(focused))
+    const stacked = pinned || wide.matches
+    const carryFocus = stacked && !!focused && shots.some(shot => shot.contains(focused))
     if (carryFocus) {
       shots[next]?.removeAttribute('inert')
       shots[next]?.removeAttribute('data-inactive')
     }
     root.dataset.step = String(next)
     if (root.hasAttribute('data-sequence')) root.dataset.scene = chapters[next].id
-    chapters.forEach((chapter, i) => chapter.toggleAttribute('data-current', i === next))
-    active = next
+    chapters.forEach((chapter, i) => {
+      chapter.toggleAttribute('data-current', i === next)
+      chapter.toggleAttribute('inert', pinned && i !== next)
+    })
     if (carryFocus) shots[next]?.querySelector<HTMLButtonElement>('[data-motion]')?.focus({ preventScroll: true })
     shots.forEach((shot, i) => {
-      const hidden = wide.matches && i !== next
+      const hidden = stacked && i !== next
       shot.toggleAttribute('inert', hidden)
-      if (hidden) shot.dataset.inactive = 'true'
-      else delete shot.dataset.inactive
+      if (hidden && !shot.hasAttribute('data-inactive')) shot.dataset.inactive = 'true'
+      if (!hidden) delete shot.dataset.inactive
     })
+    if (pinned) {
+      if (number) number.textContent = String(next + 1).padStart(2, '0')
+      if (announcement && active >= 0 && root.dataset.auto === 'manual' && !home?.hasAttribute('data-reading')) {
+        announcement.textContent = `${next + 1} of ${chapters.length}. ${stops[next].dataset.label}`
+      }
+      before?.setAttribute('aria-disabled', String(next === 0))
+      after?.setAttribute('aria-label', next === limit ? 'Finish the tour' : 'Next scene')
+      if (focused === before && !next) after?.focus({ preventScroll: true })
+    }
+    swipe(active, next)
+    active = next
+    runner?.paint()
   }
+
+  function measure() {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    if (pinned) {
+      const offset = (window.scrollY - start) / stride
+      inStory = offset < limit + .6
+      const position = clamp(offset)
+      navigation?.style.setProperty('--tour-read', (position / limit).toFixed(4))
+      const next = Math.round(position)
+      if (active === next) pull(position)
+      else {
+        last = position
+        select(next)
+      }
+      return
+    }
+    const view = window.innerHeight
+    let next = 0
+    let best = Infinity
+    const regions = wide.matches ? chapters : shots
+    for (const [i, region] of regions.entries()) {
+      const rect = region.getBoundingClientRect()
+      if (i === limit) inStory = rect.bottom > view / 3
+      const distance = Math.abs(rect.top + rect.height / 2 - view / 2)
+      if (distance < best) {
+        best = distance
+        next = i
+      }
+    }
+    if (!wide.matches && home?.hasAttribute('data-reading')) {
+      const note = root.querySelector<HTMLElement>('details[open][data-reader]')
+      const rect = note?.getBoundingClientRect()
+      if (note && rect && rect.top < view / 2 && rect.bottom > 60) {
+        next = Number(note.closest<HTMLElement>('[data-chapter]')?.dataset.chapter ?? next)
+      }
+    }
+    select(next)
+  }
+
   function scroll() {
     if (!frame) frame = requestAnimationFrame(measure)
   }
-  function resize() {
-    active = -1
-    scroll()
+  const positionOf = (chapter: HTMLElement) => pinned ? start + stride * Number(chapter.dataset.chapter) : undefined
+  function jump(i: number) {
+    if (!pinned || i < 0 || i > limit) return
+    window.scrollTo({ top: start + i * stride, behavior: 'instant' })
+    measure()
   }
-  measure()
+  function previous() { jump(active - 1) }
+  function next() {
+    if (active < limit) jump(active + 1)
+    else home?.querySelector('.oc-finish-photo')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  function fragment() {
+    const index = chapters.findIndex(chapter => '#' + chapter.id === location.hash)
+    if (index >= 0) jump(index)
+  }
+
+  let lastWidth = window.innerWidth
+  let sideBySide = wide.matches
+  function configure() {
+    const prior = active
+    const wasPinned = pinned
+    const oldStride = stride
+    const answer = root.querySelector<HTMLDetailsElement>('details[open][data-reader]')
+    const current = answer?.closest<HTMLElement>('[data-chapter]') ?? chapters[prior]
+    const changed = lastWidth !== window.innerWidth || sideBySide !== wide.matches
+    lastWidth = window.innerWidth
+    sideBySide = wide.matches
+    // Safari fires resize before the old MediaQueryList updates. The
+    // stylesheet already reflects the new size in that first frame.
+    pinned = stops.length === chapters.length && !connection?.saveData &&
+      getComputedStyle(root).getPropertyValue('--pin-tour').trim() === '1'
+    root.toggleAttribute('data-pinned', pinned)
+    if (pinned) {
+      const box = stops[0].getBoundingClientRect()
+      start = window.scrollY + box.top
+      stride = Math.max(1, box.height)
+      // Check again when the font size or viewport changes with a note open.
+      // Always leave room for the header and a usable screen below the text.
+      const available = chapters[0].clientHeight - 61
+      const clipped = answer ? answer.offsetHeight + 280 > window.innerHeight
+        : copies.some(el => el && el.offsetHeight > available + 1)
+      if (!box.height || clipped) {
+        pinned = false
+        root.removeAttribute('data-pinned')
+      }
+    }
+    const switched = wasPinned !== pinned || (pinned && Math.abs(oldStride - stride) > .5)
+    if (switched || changed) {
+      cancelSwipe()
+      resetPull()
+      active = -1
+      // An orientation or accessibility change moves the same story to a
+      // different layout. Preserve its subject, not the old pixel offset.
+      if (current && inStory && stops.length && (switched || answer) &&
+          (!home?.hasAttribute('data-reading') || answer) && !root.hasAttribute('data-travelling')) {
+        const copy = current.querySelector('.oc-copy') ?? current
+        const y = positionOf(current) ?? (wide.matches
+          ? scrollY + current.getBoundingClientRect().top
+          : current === chapters[0] ? 0 : scrollY + copy.getBoundingClientRect().top - 76)
+        window.scrollTo({ top: y, behavior: 'instant' })
+      }
+    }
+    measure()
+  }
+  function resize() {
+    // iOS animates the URL bar without changing the small viewport stride.
+    if (!pinned || lastWidth !== window.innerWidth || !stops[0].offsetHeight) configure()
+  }
+  function disclose() {
+    if (!wide.matches && (!pinned || root.querySelector('details[open]'))) configure()
+  }
+  configure()
+  if (pinned) fragment()
   const dispose = attachRecordings(root)
+  let resizeFrame = 0
+  const observer = stops.length && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+    if (!pinned || resizeFrame) return
+    // Avoid changing the observed boxes in a ResizeObserver delivery.
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      if (pinned) configure()
+    })
+  }) : undefined
+  if (observer) {
+    observer.observe(stops[0])
+    for (const copy of copies) if (copy) observer.observe(copy)
+  }
   window.addEventListener('scroll', scroll, { passive: true })
   window.addEventListener('resize', resize)
-  window.addEventListener('pageshow', resize)
-  // Native disclosure buttons may change the height of the chapter without a window resize.
+  window.addEventListener('pageshow', configure)
+  window.addEventListener('hashchange', fragment)
   root.addEventListener('toggle', scroll, true)
   wide.addEventListener('change', resize)
-  const leave = root.hasAttribute('data-sequence') ? followRunner(root, chapters, shots, wide) : undefined
+  reduced.addEventListener('change', configure)
+  connection?.addEventListener?.('change', configure)
+  before?.addEventListener('click', previous)
+  after?.addEventListener('click', next)
+  runner = root.hasAttribute('data-sequence')
+    ? followRunner(root, chapters, shots, wide, { positionOf, disclose, jump, sync: measure }) : undefined
   return () => {
-    leave?.()
+    runner?.leave()
     dispose()
+    observer?.disconnect()
+    cancelAnimationFrame(resizeFrame)
+    cancelSwipe()
+    resetPull()
     window.removeEventListener('scroll', scroll)
     window.removeEventListener('resize', resize)
-    window.removeEventListener('pageshow', resize)
+    window.removeEventListener('pageshow', configure)
+    window.removeEventListener('hashchange', fragment)
     root.removeEventListener('toggle', scroll, true)
     wide.removeEventListener('change', resize)
+    reduced.removeEventListener('change', configure)
+    connection?.removeEventListener?.('change', configure)
+    before?.removeEventListener('click', previous)
+    after?.removeEventListener('click', next)
     cancelAnimationFrame(frame)
+    delete root.dataset.pinned
     delete root.dataset.settled
     delete root.dataset.enhanced
     delete root.dataset.paused
+    chapters.forEach(chapter => chapter.removeAttribute('inert'))
     shots.forEach(shot => {
       shot.removeAttribute('inert')
       delete shot.dataset.inactive
@@ -214,9 +424,16 @@ export function attachTour(root: HTMLElement): () => void {
   }
 }
 
+type Stage = {
+  jump: (i: number) => void
+  positionOf: (chapter: HTMLElement) => number | undefined
+  disclose: () => void
+  sync: () => void
+}
+
 // The native recording drives the pace. Wheel, touch and keyboard input
 // hand the page back to the visitor for the rest of this visit.
-function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLElement[], wide: MediaQueryList) {
+function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLElement[], wide: MediaQueryList, stage: Stage) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const path = Array.from(root.querySelectorAll<HTMLElement>('.oc-path a'))
   const clips = shots.map(s => s.querySelector('video'))
@@ -225,14 +442,16 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
   const clamp = (value: number) => Math.max(0, Math.min(1, value))
   const ease = (value: number) => value * value * (3 - 2 * value)
   const side = (i: number) => chapters[i].dataset.side === 'left' ? -1 : 1
-  const compact = () => !wide.matches
+  const pinned = () => root.hasAttribute('data-pinned')
   const section = () => Number(root.dataset.step)
   let page = 0
-  let tracking = (!location.hash || location.hash === '#app') && window.scrollY < 4 && !motion.matches
+  // Clips loop immediately on a phone. Only the tour link can move the
+  // page for the visitor. A touch or wheel always gives control back.
+  let tracking = wide.matches && (!location.hash || location.hash === '#app') && window.scrollY < 4 && !motion.matches
   let flight = 0
   let delay = 0
   let shown = -1
-  let showingScreen = false
+  if (!tracking) root.dataset.auto = 'manual'
   const active = () => tracking && !document.hidden && !motion.matches && root.dataset.paused !== 'true'
 
   function layout() {
@@ -266,7 +485,8 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     // The motion button follows the playing clip. The small-screen hairline
     // tracks actual reading position, independent of looping or pausing.
     progressRings[i]?.style.setProperty('--clip-arc', (progress * 360).toFixed(1) + 'deg')
-    if (compact()) {
+    if (pinned()) return
+    if (!wide.matches) {
       const story = root.getBoundingClientRect()
       const fraction = clamp(-story.top / Math.max(1, story.height - innerHeight))
       navigation?.style.setProperty('--tour-read', fraction.toFixed(4))
@@ -315,23 +535,20 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     delay = 0
     const i = section()
     if (!active() || flight) return
-    const reveal = compact() && !showingScreen
-    const finish = !reveal && i === chapters.length - 1
-    // Leave the invite in view when someone watches all nine scenes.
-    // Only a visitor can open it. Any interaction still cancels this trip.
-    const next = finish ? root.parentElement?.querySelector<HTMLElement>('.oc-finish-photo')
-      : reveal ? shots[i] : chapters[i + 1]
+    const finish = i === chapters.length - 1
+    if (pinned() && !finish) {
+      stage.jump(i + 1)
+      return // The new clip's playing event starts its clock.
+    }
+    const next = finish ? root.parentElement?.querySelector<HTMLElement>('.oc-finish-photo') : chapters[i + 1]
     if (!next) return stop()
     const box = next.getBoundingClientRect()
     const initial = scrollY
-    // The whole phone owns this stop. Anchor to the actual bottom
-    // of the nav so no piece of the previous answer peeks out underneath it.
-    const offset = finish || reveal ? navigation?.getBoundingClientRect().height ?? 0
-      : compact() ? 48 : 0
+    const offset = finish ? navigation?.getBoundingClientRect().height ?? 0 : 0
     const delta = box.top - offset
     if (delta < -12) return stop()
     const started = performance.now()
-    const length = reveal ? 950 : 1400
+    const length = pinned() ? 780 : 1400
     const tick = (now: number) => {
       flight = 0
       if (!active()) return
@@ -342,7 +559,6 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
         stop()
         root.dataset.auto = 'complete'
       } else {
-        showingScreen = reveal
         schedule()
       }
     }
@@ -351,14 +567,12 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
   function schedule() {
     if (!active() || flight || delay) return
     const clip = clips[section()]
-    const reveal = compact() && !showingScreen
-    if (!reveal && (!clip || clip.paused || clip.readyState < 2)) return
+    if (!clip || clip.paused || clip.readyState < 2) return
     root.dataset.auto = 'running'
     const cycle = (clip?.duration || 6.5) * 1000
     // Begin the crossing while the result is still held. The next scene takes
     // over halfway through, before the outgoing loop returns to its first frame.
-    const wait = reveal ? 3250 : compact() ? Math.max(5100, cycle - 1000)
-      : Math.max(4200, cycle - (clip?.currentTime || 0) * 1000 - 920)
+    const wait = Math.max(4200, cycle - clip.currentTime * 1000 - (pinned() ? 190 : 920))
     delay = window.setTimeout(forward, wait)
   }
   function sync() {
@@ -383,11 +597,10 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     if (!link || link.target || link.hasAttribute('download') || event.defaultPrevented ||
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
       document.hidden || motion.matches || root.dataset.paused !== 'false' ||
-      section() !== 0 || root.closest('[data-reading]')) return
+      (!wide.matches && !pinned()) || section() !== 0 || root.closest('[data-reading]')) return
     event.preventDefault()
     clear()
     tracking = true
-    showingScreen = false
     root.dataset.auto = 'running'
     forward()
   }
@@ -396,7 +609,10 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     if (event.target.open) stop()
     paint()
   }
-  const detachReader = attachChapterReader(root, stop)
+  const reader = attachChapterReader(root, stop, stage)
+  function onScroll() {
+    if (!pinned()) paint()
+  }
   const opt = { passive: true }
   const inputs = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'hashchange']
   const changes = new MutationObserver(sync)
@@ -409,13 +625,13 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
   root.addEventListener('toggle', disclosure, true)
   root.addEventListener('playing', schedule, true)
   root.addEventListener('timeupdate', paint, true)
-  window.addEventListener('scroll', paint, opt)
+  window.addEventListener('scroll', onScroll, opt)
   window.addEventListener('resize', paint)
   layout()
   schedule()
-  return () => {
+  function leave() {
     stop()
-    detachReader()
+    reader?.detach()
     changes.disconnect()
     cancelAnimationFrame(page)
     inputs.forEach(type => window.removeEventListener(type, user))
@@ -428,7 +644,8 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     root.removeEventListener('playing', schedule, true)
     delete root.dataset.beat
     root.removeEventListener('timeupdate', paint, true)
-    window.removeEventListener('scroll', paint)
+    window.removeEventListener('scroll', onScroll)
     window.removeEventListener('resize', paint)
   }
+  return { paint, leave, reader }
 }

@@ -905,3 +905,229 @@
   #app .oc-chapter:has(.oc-detail[open]) + .oc-shot { min-height: 0; }
   #app .oc-shot[data-clip="picks"]::before, #app .oc-shot[data-clip="shortlist"]::before { opacity: .28; }
 }
+
+/* Each stop is a native scroll target. A single sticky grid above it keeps
+   the conversation and its recording together. The ordinary document is
+   still there for reduced motion, larger text, landscape and open answers. */
+.oc-stage { display: contents; }
+.oc-stop, .oc-skip { display: none; }
+@media (min-width: 320px) and (max-width: 819px) and (min-height: 548px) and (prefers-reduced-motion: no-preference) {
+  #app {
+    --pin-tour: 1;
+    --intro: clamp(198px, 25svh, 280px);
+    --mast: 61px;
+    --shelf: calc(var(--intro) + var(--mast));
+    --phone-space: calc(100svh - var(--shelf));
+    --rail: max(10px, (100vw - 495px) / 2);
+  }
+  #app[data-pinned] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    overflow-anchor: none;
+  }
+  #app[data-pinned] .oc-stop {
+    display: block;
+    grid-column: 1;
+    height: clamp(350px, 64svh, 660px);
+    pointer-events: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  #app[data-pinned] [data-stop="fit"] { height: 100dvh; }
+  html:has(#app[data-pinned]:not([data-travelling],[data-auto="running"])) {
+    scroll-snap-type: y proximity;
+  }
+  #app[data-pinned] .oc-stage {
+    grid-area: 1 / 1 / -1;
+    position: sticky;
+    align-self: start;
+    top: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: clip;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: var(--shelf) minmax(0,1fr);
+  }
+  #app[data-pinned] .oc-field {
+    display: block;
+    grid-area: 1 / 1 / -1;
+    position: relative;
+    align-self: stretch;
+    height: auto;
+    margin-top: calc(var(--shelf) - 42px);
+    overflow: clip;
+    --run-glow: 50%;
+  }
+  #app[data-pinned] .oc-field::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22%;
+    background: linear-gradient(var(--page), transparent);
+  }
+  #app[data-pinned] .oc-field::before {
+    background: radial-gradient(ellipse 74% 72% at 50% 61%, var(--field), transparent 100%);
+  }
+  #app[data-pinned] .oc-photo {
+    background-image: url("/riley/track-bend-mobile.webp");
+    mask-image: linear-gradient(transparent, #000 36%, #000);
+    inset: 0;
+  }
+  #app[data-pinned] .oc-map { width: 152%; max-width: 850px; }
+  #app[data-pinned] .oc-lanes {
+    top: -9%;
+    width: 140%;
+    right: -20%;
+    left: auto;
+    opacity: .39;
+    mask-image: linear-gradient(transparent 5%, #000 43%);
+    transition: opacity .36s, transform .75s cubic-bezier(.2,.8,.2,1);
+  }
+  #app[data-pinned]:is([data-scene="found"],[data-scene="goals"],[data-scene="picks"],[data-scene="shortlist"],[data-scene="journey"]) .oc-lanes { opacity: 0; }
+  #app[data-pinned] :is(.oc-chaser,.oc-runner) { display: none; }
+  #app[data-pinned] .oc-shot::before { display: none; }
+  #app[data-pinned] .oc-stage :is(.oc-chapter,.oc-shot) {
+    position: relative;
+    grid-column: 1;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    margin: 0 auto;
+    transition: none;
+  }
+  #app[data-pinned] .oc-stage .oc-chapter:not([data-current]) { visibility: hidden; pointer-events: none; }
+  #app[data-pinned] .oc-stage :is(#found,.oc-chapter),
+  #app:not([data-enhanced]) #found {
+    grid-row: 1 !important;
+    padding: var(--mast) 4.5vw 0;
+    justify-content: center;
+    min-height: var(--shelf);
+    scroll-margin-top: 0;
+  }
+  #app[data-pinned] .oc-stage .oc-shot {
+    grid-row: 2 !important;
+    padding: 0 0 max(14px, env(safe-area-inset-bottom));
+    margin: 0;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-stage [data-shot] {
+    --screen: min(64vw, 342px, 100vw - 136px, (var(--phone-space) - 42px) * .46);
+  }
+  #app:not([data-enhanced]) .oc-shot[data-clip="found"] {
+    padding: 0 0 14px;
+    min-height: var(--phone-space);
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-phone {
+    padding: 6px;
+    transition: none;
+    box-shadow: inset 0 0 0 1px #31342f, inset 0 0 0 2px #92998e, inset 0 0 0 3px #232922,
+      0 4px 5px #09291a26, 0 20px 32px -14px #14352a69;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) :is(#found,.oc-chapter) .oc-kicker {
+    margin-bottom: clamp(5px,1svh,13px);
+    font-size: clamp(13.5px,1.83svh,16px);
+    gap: 8px;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-orb {
+    width: 1.05em;
+    box-shadow: 0 0 0 4px #ffe4be8a;
+    animation: none;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found h1 {
+    font-size: min(10.25vw, 5.22svh, 58px);
+    line-height: 1;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-lead,
+  #app[data-pinned] .oc-chapter:not(#found) .oc-lead {
+    font-size: clamp(16px, 2.13svh, 21px);
+    max-width: 24em;
+    margin-top: clamp(6px,1svh,12px);
+    line-height: 1.25;
+  }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-itinerary { display: none; }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-invites { margin-top: 3px; }
+  #app:is([data-pinned],:not([data-enhanced])) #found .oc-start {
+    color: var(--grass);
+    background: transparent;
+    padding: 0 10px;
+    min-height: 44px;
+    gap: 8px;
+    font-size: 16px;
+  }
+  #app[data-pinned] .oc-chapter:not(#found) h2 {
+    font-size: min(9vw,4.6svh,53px);
+    letter-spacing: -.046em;
+    line-height: 1.03;
+  }
+  #app[data-pinned] #goals.oc-chapter h2 {
+    font-size: min(6.95vw,3.48svh,43px);
+    line-height: 1.09;
+    letter-spacing: -.036em;
+  }
+  #app[data-pinned] #team.oc-chapter .oc-lead {
+    font-size: clamp(17px,2.5svh,26px);
+    max-width: 19em;
+  }
+  #app[data-pinned] .oc-reply-name { margin-bottom: 3px; font-size: 14px; }
+  #app[data-pinned] .oc-detail { margin-top: 0; width: 100%; }
+  #app[data-pinned] .oc-detail summary { font-size: 15.5px; gap: 6px; }
+  #app[data-pinned] .oc-split { max-width: 340px; margin-top: 9px; }
+  #app[data-pinned] .oc-split b { font-size: 24px; }
+  /* The chart or explanation replaces the original line and borrows
+     room from the screen. No nested scroll area or second phone. */
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) .oc-chapter[inert] { display: none; }
+  #app[data-pinned] .oc-stage .oc-chapter:not(#found)[data-current]:has(.oc-detail[open]) {
+    height: auto;
+    min-height: 0;
+    padding: calc(var(--mast) + 11px) 5vw 7px;
+  }
+  #app[data-pinned] .oc-chapter:has(.oc-detail[open]) + .oc-shot { container-type: size; }
+  #app[data-pinned] .oc-chapter:has(.oc-detail[open]) + .oc-shot .oc-phone {
+    --screen: min(64vw, 342px, 100vw - 136px, (100cqh - 21px) * .46);
+  }
+  #app[data-pinned] .oc-stage:has([data-current] .oc-detail[open]) .oc-field {
+    grid-row: 2;
+    margin: 0;
+  }
+  #app[data-pinned] .oc-motion, #app[data-pinned] .oc-skip button {
+    background: #f8f8f2dc;
+    border: 1px solid #15493324;
+    color: var(--grass);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: grid;
+    place-items: center;
+  }
+  #app[data-pinned] .oc-motion {
+    left: var(--rail);
+    top: auto;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: auto;
+  }
+  #app[data-pinned] .oc-skip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    position: absolute;
+    right: var(--rail);
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #app[data-pinned] .oc-skip button[aria-disabled="true"] { visibility: hidden; }
+  #app[data-pinned] .oc-count {
+    color: var(--soft);
+    font-weight: 490;
+    font-size: 12px;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  #app[data-pinned] .oc-count b { color: var(--grass); font-weight: 720; }
+  #app[data-pinned] .oc-skip button:active, #app[data-pinned] .oc-motion:active { background: var(--mint); }
+}

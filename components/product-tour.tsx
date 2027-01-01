@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useEffect, useRef, type ReactNode } from "react"
-import { ArrowDown, Pause, Play } from "lucide-react"
+import { ArrowDown, ArrowUp, Pause, Play } from "lucide-react"
 import { hasConfiguredDownloadUrl } from "@/lib/download"
 import { directoryLevels } from "@/lib/directory-levels"
 import ChapterDetail, { type ChapterNote } from "@/components/home/chapter-detail"
@@ -224,36 +224,47 @@ export default function ProductTour({ invite }: { invite: ReactNode }) {
   return (
     <section data-home-hero="true" data-sequence="" id="app" ref={root} aria-labelledby="race-headline" data-step="0"
       data-scene="found" style={{ gridTemplateRows: `repeat(${scenes.length}, auto)` }}>
-      <div className="oc-field" aria-hidden>
-        <div className="oc-photo" /><div className="oc-map" /><Lanes />
-      </div>
-      {scenes.map((scene, index) => (
-        <Fragment key={scene.id}>
-          <div className="oc-chapter" data-chapter={index} id={scene.id} data-side={scene.frame} data-focus={scene.focus} style={{ gridRow: index + 1 }}>
-            <div className="oc-copy">
-              <Speaker scene={scene} index={index} />
-              {index === 0 ? <h1 id="race-headline">{scene.title}</h1> : <h2>{scene.title}</h2>}
-              {scene.copy && <p className="oc-lead" data-home-value-proposition={index === 0 ? "true" : undefined}>{scene.copy}</p>}
-              {index === 0 && <p className="oc-itinerary">Your races <span aria-hidden /> Your profile <span aria-hidden /> Your college list</p>}
-              {scene.id === "pace" && <Split />}
-              {index === 0 ? invite : scene.more && <ChapterDetail note={scene.more} />}
-            </div>
-            {index === 0 && hasConfiguredDownloadUrl && <a className="oc-down" href="#goals"><ArrowDown aria-hidden size={18} /> Take the app tour</a>}
-          </div>
-          <figure className="oc-shot" data-shot={index} data-clip={scene.id} data-side={scene.frame} style={{ gridRow: index + 1 }}>
-            <div className="oc-phone" data-home-product-proof={index === 0 ? "true" : undefined}>
-              <video data-recording="" data-src={`/recordings/${scene.id}.mp4`}
-                poster={`/recordings/${scene.id}.webp`}
-                {...(index !== 0 ? { loading: "lazy" } : {})} width={736} height={1600}
-                preload="none" muted playsInline loop disablePictureInPicture aria-hidden="true" />
-            </div>
-            <button type="button" data-motion="" className="oc-motion" aria-label="Pause videos">
-              <Pause aria-hidden size={17} fill="currentColor" /><Play aria-hidden size={17} fill="currentColor" />
-            </button>
-            <figcaption className="sr-only">{scene.description}</figcaption>
-          </figure>
-        </Fragment>
+      {scenes.map((scene, i) => (
+        <div className="oc-stop" key={scene.id} data-stop={scene.id} data-label={scene.label} aria-hidden style={{ gridRow: i + 1 }} />
       ))}
+      <div className="oc-stage">
+        <div className="oc-field" aria-hidden>
+          <div className="oc-photo" /><div className="oc-map" /><Lanes />
+        </div>
+        {scenes.map((scene, index) => (
+          <Fragment key={scene.id}>
+            <div className="oc-chapter" data-chapter={index} id={scene.id} data-side={scene.frame} data-focus={scene.focus} style={{ gridRow: index + 1 }}>
+              <div className="oc-copy">
+                <Speaker scene={scene} index={index} />
+                {index === 0 ? <h1 id="race-headline">{scene.title}</h1> : <h2>{scene.title}</h2>}
+                {scene.copy && <p className="oc-lead" data-home-value-proposition={index === 0 ? "true" : undefined}>{scene.copy}</p>}
+                {index === 0 && <p className="oc-itinerary">Your races <span aria-hidden /> Your profile <span aria-hidden /> Your college list</p>}
+                {scene.id === "pace" && <Split />}
+                {index === 0 ? invite : scene.more && <ChapterDetail note={scene.more} />}
+              </div>
+              {index === 0 && hasConfiguredDownloadUrl && <a className="oc-down" href="#goals"><ArrowDown aria-hidden size={18} /> Take the app tour</a>}
+            </div>
+            <figure className="oc-shot" data-shot={index} data-clip={scene.id} data-side={scene.frame} style={{ gridRow: index + 1 }}>
+              <div className="oc-phone" data-home-product-proof={index === 0 ? "true" : undefined}>
+                <video data-recording="" data-src={`/recordings/${scene.id}.mp4`}
+                  poster={`/recordings/${scene.id}.webp`}
+                  {...(index !== 0 ? { loading: "lazy" } : {})} width={736} height={1600}
+                  preload="none" muted playsInline loop disablePictureInPicture aria-hidden="true" />
+              </div>
+              <button type="button" data-motion="" className="oc-motion" aria-label="Pause videos">
+                <Pause aria-hidden size={17} fill="currentColor" /><Play aria-hidden size={17} fill="currentColor" />
+              </button>
+              <figcaption className="sr-only">{scene.description}</figcaption>
+            </figure>
+          </Fragment>
+        ))}
+        <div className="oc-skip" role="group" aria-label="Tour controls">
+          <button type="button" data-previous="" aria-label="Previous scene"><ArrowUp aria-hidden size={19} /></button>
+          <span className="sr-only" role="status" aria-atomic="true" data-announcement="" />
+          <span className="oc-count" aria-hidden><b data-number="">01</b> / {String(scenes.length).padStart(2, '0')}</span>
+          <button type="button" data-next="" aria-label="Next scene"><ArrowDown aria-hidden size={19} /></button>
+        </div>
+      </div>
       <nav className="oc-path" aria-label="App tour, from your races to your college list">
         {scenes.map((scene, i) => (
           <a key={scene.id} href={`#${scene.id}`} aria-label={`${i + 1}. ${scene.label}`}><span /><b aria-hidden>{scene.label}</b></a>

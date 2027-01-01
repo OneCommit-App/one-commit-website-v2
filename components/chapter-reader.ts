@@ -13,9 +13,13 @@ const fragment = (topic: string) => "#read-" + topic
 
 /** A disclosure is part of its original chapter. Only the current reading
  * position enters browser history. No route fetch, separate page or dialog. */
-export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void) {
+export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void, stage: {
+  positionOf: (chapter: HTMLElement) => number | undefined
+  disclose: () => void
+  sync: () => void
+}) {
   const home = tour.closest<HTMLElement>("#onecommit-home")
-  if (!home) return () => {}
+  if (!home) return
   const notes = new Map<string, HTMLDetailsElement>()
   for (const note of home.querySelectorAll<HTMLDetailsElement>("details[data-reader]")) {
     if (note.dataset.reader) notes.set(note.dataset.reader, note)
@@ -101,6 +105,8 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
   function target(note: HTMLDetailsElement) {
     const chapter = section(note)
     if (chapter) {
+      const pinned = stage.positionOf(chapter)
+      if (pinned !== undefined) return pinned
       if (wide.matches) return topOf(chapter)
       // Keep the question and its answer above the phone at narrow sizes.
       const copy = chapter.querySelector(".oc-copy") ?? chapter
@@ -120,6 +126,7 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       if (note && link.dataset.read === note.dataset.reader) link.setAttribute("aria-current", "location")
       else link.removeAttribute("aria-current")
     }
+    if (!note || !section(note)) stage.disclose()
     if (note) home!.dataset.reading = note.dataset.reader
     else delete home!.dataset.reading
   }
@@ -144,6 +151,19 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
     popping = false
   }
 
+  // A swipe past an expanded chapter returns to the main story. Retire
+  // that answer's history marker so opening a later one returns here.
+  function visit(chapter: HTMLElement) {
+    if (!active?.open || frame || restoring || popping) return
+    const previousChapter = section(active)
+    if (!previousChapter || previousChapter === chapter) return
+    if (entry && entry === location.hash) writeHistory("replaceState", "#" + chapter.id)
+    closeCurrent()
+    resumeRestoration()
+    previous = undefined
+    focusBack = null
+  }
+
   function show(note: HTMLDetailsElement, animate: boolean) {
     cancel()
     stopFollowing()
@@ -151,6 +171,7 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       active.open = false
       delete active.dataset.arriving
     }
+    const fromStage = tour.hasAttribute("data-pinned")
     active = note
     mark(note)
     const turn = action
@@ -162,12 +183,14 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       note.open = true
       delete note.dataset.arriving
       delete tour.dataset.travelling
+      if (section(note)) stage.disclose()
       move(target(note))
+      stage.sync()
       heading(note).focus({ preventScroll: true })
     }
     const start = scrollY
     const dest = clampedY(target(note))
-    if (!animate || reduce.matches || tour.dataset.paused === "true" || Math.abs(start - dest) < 24) {
+    if ((fromStage && section(note)) || !animate || reduce.matches || tour.dataset.paused === "true" || Math.abs(start - dest) < 24) {
       end()
       return
     }
@@ -201,8 +224,11 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       if (!back) move(area && !note.getClientRects().length
         ? topOf(area) - mobileOffset() : target(note))
       else if (near && (back.width !== innerWidth || Math.abs(back.height - innerHeight) > 100)) {
-        move(topOf(near) - Math.min(back.offset, Math.max(innerHeight - 100, 0)))
+        move(stage.positionOf(near) ?? (topOf(near) - Math.min(back.offset, Math.max(innerHeight - 100, 0))))
       } else move(back.y)
+      // Select the restored chapter before trying to focus its opener.
+      // The scroll event fires later and the old target may still be inert.
+      stage.sync()
       if (focus?.getClientRects().length) focus.focus({ preventScroll: true })
       resumeRestoration()
     }
@@ -286,6 +312,7 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       focusBack = null
       if (location.hash !== "#found") writeHistory("pushState", "#found")
       move(0)
+      stage.sync()
       const title = tour.querySelector<HTMLElement>("h1")
       if (title) {
         title.tabIndex = -1
@@ -327,7 +354,7 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
   const interruptEvents = ["wheel", "pointerdown", "touchstart"] as const
   interruptEvents.forEach(name => window.addEventListener(name, interrupt, { passive: true }))
   if (notes.has(reading())) historyChanged()
-  return () => {
+  const detach = () => {
     destroyed = true
     closeCurrent()
     resumeRestoration()
@@ -338,4 +365,5 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
     window.removeEventListener("keydown", key)
     interruptEvents.forEach(name => window.removeEventListener(name, interrupt))
   }
+  return { visit, detach }
 }
