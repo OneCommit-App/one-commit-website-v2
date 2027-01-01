@@ -25,7 +25,7 @@ export function attachRecordings(root: HTMLElement): () => void {
     let best = 0
     if (!document.hidden && !stopped() && !root.hasAttribute('data-travelling')) {
       for (const [clip, ratio] of visible) {
-        if (!ratio || !clip.dataset.src || clip.closest('[data-inactive="true"],[hidden]')) continue
+        if (!ratio || clip === still || !clip.dataset.src || clip.closest('[data-inactive="true"],[hidden]')) continue
         // The incoming shot can still have computed visibility:hidden on the
         // first frame of a crossfade. Its geometry stays still, so another
         // intersection callback may never fire. data-inactive owns that state.
@@ -58,6 +58,29 @@ export function attachRecordings(root: HTMLElement): () => void {
     }
   }
 
+  // Leave an unloaded clip on its poster. Hold a loaded clip on the
+  // moment the open answer explains, then return it to the same position.
+  let still: HTMLVideoElement | null = null
+  let returnTime = 0
+
+  function showMoment() {
+    if (still?.readyState && still.dataset.moment) still.currentTime = Number(still.dataset.moment)
+  }
+
+  function showDetail(clip: HTMLVideoElement | null) {
+    if (still === clip) return
+    if (still) {
+      still.removeEventListener('loadedmetadata', showMoment)
+      if (still.readyState) still.currentTime = returnTime
+    }
+    still = clip
+    if (!clip) return
+    returnTime = clip.currentTime
+    select()
+    if (clip.readyState) showMoment()
+    else if (clip.hasAttribute('src')) clip.addEventListener('loadedmetadata', showMoment, { once: true })
+  }
+
   const observer = new IntersectionObserver(entries => {
     for (const { target, intersectionRatio, isIntersecting, intersectionRect } of entries) {
       const clip = target as HTMLVideoElement
@@ -83,6 +106,8 @@ export function attachRecordings(root: HTMLElement): () => void {
       visible.set(clip, 0)
       observer.observe(clip)
     })
+    const note = root.querySelector('details[open][data-reader]')
+    showDetail(note?.closest('[data-chapter]')?.nextElementSibling?.querySelector<HTMLVideoElement>('video[data-moment]') ?? null)
     select()
   }
   function toggle() {
@@ -100,7 +125,7 @@ export function attachRecordings(root: HTMLElement): () => void {
   const changes = new MutationObserver(scan)
   changes.observe(root, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ['data-inactive', 'data-recording', 'data-src', 'hidden', 'data-auto', 'data-travelling'],
+    attributeFilter: ['data-inactive', 'data-recording', 'data-src', 'hidden', 'data-auto', 'data-travelling', 'open'],
   })
   controls.forEach(button => button.addEventListener('click', toggle))
   reduced.addEventListener('change', preferenceChanged)
@@ -117,13 +142,14 @@ export function attachRecordings(root: HTMLElement): () => void {
     connection?.removeEventListener?.('change', preferenceChanged)
     document.removeEventListener('visibilitychange', select)
     current?.pause()
+    still?.removeEventListener('loadedmetadata', showMoment)
     visible.clear()
   }
 }
 
 /** Keep one source of truth for the caption, media and controls. The tall
  * phone layout has normal scroll stops behind one sticky stage. Measure its
- * stride on layout changes, never all nine clips in the scroll handler. */
+ * stride on layout changes, never every clip in the scroll handler. */
 export function attachTour(root: HTMLElement): () => void {
   const wide = window.matchMedia('(min-width: 820px) and (min-height: 610px)')
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -135,6 +161,7 @@ export function attachTour(root: HTMLElement): () => void {
   const navigation = home?.querySelector<HTMLElement>('[data-home-nav]')
   const before = root.querySelector<HTMLButtonElement>('[data-previous]')
   const after = root.querySelector<HTMLButtonElement>('[data-next]')
+  const enlarge = root.querySelector<HTMLButtonElement>('[data-enlarge]')
   const number = root.querySelector<HTMLElement>('[data-number]')
   const copies = chapters.map(ch => ch.querySelector<HTMLElement>('.oc-copy'))
   const shells = shots.map(shot => shot.querySelector<HTMLElement>('.oc-phone'))
@@ -216,6 +243,40 @@ export function attachTour(root: HTMLElement): () => void {
     ], { duration: 355, easing }))
   }
 
+  // Enlarge the same player instead of opening a second video. The stop,
+  // loaded frames and pause choice do not change with the screen size.
+  function sizeScreen(large: boolean, animate = false) {
+    if (!enlarge || large === root.hasAttribute('data-large')) return
+    const shell = shells[active]
+    const from = animate && shell?.animate && !reduced.matches && root.dataset.paused !== 'true'
+      ? shell.getBoundingClientRect() : null
+    cancelSwipe()
+    resetPull()
+    root.toggleAttribute('data-large', large)
+    enlarge.setAttribute('aria-label', large ? 'Return to full tour' : 'Enlarge app screen')
+    if (from && shell && from.width) {
+      const to = shell.getBoundingClientRect()
+      if (to.width) {
+        const x = from.left + from.width / 2 - to.left - to.width / 2
+        const y = from.top + from.height / 2 - to.top - to.height / 2
+        animations.push(shell.animate([
+          { transform: `translate3d(${x}px,${y}px,0) scale(${from.width / to.width})` },
+          { transform: 'none' },
+        ], { duration: 295, easing: 'cubic-bezier(.18,.8,.27,1)' }))
+      }
+    }
+  }
+
+  function resizeScreen(event: MouseEvent) {
+    if (!pinned || !enlarge || home?.hasAttribute('data-reading') || event.defaultPrevented ||
+      !(event.target instanceof Element) || (!enlarge.contains(event.target) && !shells[active]?.contains(event.target))) return
+    sizeScreen(!root.hasAttribute('data-large'), true)
+  }
+
+  function restoreScreen(event: KeyboardEvent) {
+    if (event.key === 'Escape' && root.hasAttribute('data-large')) sizeScreen(false, true)
+  }
+
   function select(next: number) {
     if (active === next) return
     if (active !== -1) root.dataset.settled = 'true'
@@ -267,6 +328,7 @@ export function attachTour(root: HTMLElement): () => void {
       if (landing) return
       const offset = (window.scrollY - start) / stride
       inStory = offset < limit + .6
+      if (!inStory) sizeScreen(false)
       const position = clamp(offset)
       navigation?.style.setProperty('--tour-read', (position / limit).toFixed(4))
       const next = Math.round(position)
@@ -316,6 +378,7 @@ export function attachTour(root: HTMLElement): () => void {
     else home?.querySelector('.oc-finish-photo')?.scrollIntoView({ behavior: 'smooth' })
   }
   function fragment() {
+    sizeScreen(false)
     const index = chapters.findIndex(chapter => '#' + chapter.id === location.hash)
     if (index >= 0) jump(index)
   }
@@ -350,6 +413,7 @@ export function attachTour(root: HTMLElement): () => void {
         root.removeAttribute('data-pinned')
       }
     }
+    if (!pinned || changed) sizeScreen(false)
     const switched = wasPinned !== pinned || (pinned && Math.abs(oldStride - stride) > .5)
     if (switched || changed) {
       releaseLanding()
@@ -374,6 +438,7 @@ export function attachTour(root: HTMLElement): () => void {
     if (!pinned || lastWidth !== window.innerWidth || !stops[0].offsetHeight) configure()
   }
   function disclose() {
+    sizeScreen(false)
     if (!wide.matches && (!pinned || root.querySelector('details[open]'))) configure()
   }
   configure()
@@ -402,6 +467,10 @@ export function attachTour(root: HTMLElement): () => void {
   connection?.addEventListener?.('change', configure)
   before?.addEventListener('click', previous)
   after?.addEventListener('click', next)
+  if (enlarge) {
+    root.addEventListener('click', resizeScreen)
+    window.addEventListener('keydown', restoreScreen)
+  }
   runner = root.hasAttribute('data-sequence')
     ? followRunner(root, chapters, shots, wide, { positionOf, disclose, jump, releaseLanding, sync: measure }) : undefined
   // Safari may deliver scroll offsets from the original document after
@@ -439,6 +508,9 @@ export function attachTour(root: HTMLElement): () => void {
     connection?.removeEventListener?.('change', configure)
     before?.removeEventListener('click', previous)
     after?.removeEventListener('click', next)
+    root.removeEventListener('click', resizeScreen)
+    window.removeEventListener('keydown', restoreScreen)
+    sizeScreen(false)
     cancelAnimationFrame(frame)
     delete root.dataset.pinned
     delete root.dataset.settled
@@ -502,13 +574,16 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     const beat = clip && !clip.paused && !motion.matches && root.dataset.paused !== 'true'
       ? clip.currentTime : -1
     const scene = chapters[i].id
-    const reveal = scene === 'pace' && beat >= 1.15 && beat < 5.35 ? 'faster'
-      : scene === 'goals' && beat >= 0 ? 'words-' + [1.0, 2.05, 3.0, 4.1].filter(t => beat >= t).length
-      : scene === 'team' && beat >= 1.4 ? 'reply'
-      : scene === 'profile' && beat >= 2.5 && beat < 7.4 ? 'study'
-      : scene === 'picks' && beat >= 4.85 ? 'reasons'
-      : scene === 'journey' && beat >= 3 ? 'school'
-      : scene === 'fit' && beat >= 2.6 && beat < 6.7 ? 'source'
+    const reveal = scene === 'goals' && beat >= 0 ? 'words-' + [1.0, 2.05, 3.0, 4.1].filter(t => beat >= t).length
+      : scene === 'team' && beat >= 1.5 && beat < 5.55 ? 'reply'
+      : scene === 'profile' && beat >= .95 && beat < 3.7 ? 'study'
+      : scene === 'profile' && beat >= 4.7 && beat < 7.5 ? 'team'
+      : scene === 'picks' && beat >= 1.8 && beat < 4.1 ? 'reasons'
+      : scene === 'pace' && beat >= 5.55 ? 'saved'
+      : scene === 'fit' && beat >= 1.1 && beat < 6.2 ? 'source'
+      : scene === 'email' && beat >= 3.3 ? 'question'
+      : scene === 'journey' && beat >= .95 && beat < 4.4 ? 'school'
+      : scene === 'visit' && beat >= 6.3 ? 'first'
       : 'steady'
     if (root.dataset.beat !== reveal) root.dataset.beat = reveal
     const progress = clip && clip.duration ? clamp(clip.currentTime / clip.duration) : 0

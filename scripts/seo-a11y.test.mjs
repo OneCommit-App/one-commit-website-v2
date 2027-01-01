@@ -140,7 +140,7 @@ test("secondary pages have one app link and only Meet Riley adds its own native 
   const captions = [...steps.matchAll(/\bdescription: "([^"]+)"/g)].map(m => m[1])
   assert.equal(captions.length, 2)
   assert.match(captions[0], /outdoor 800m.*1:56\.00.*Talk to Riley.*Type instead/)
-  assert.match(captions[1], /open Team.*profile.*highlights.*trains together/)
+  assert.match(captions[1], /asks about a coach.*teammates.*review.*trains together/)
   assert.deepEqual([...steps.matchAll(/id: "([a-z]+)"/g)].map(m => m[1]), ["talk", "preferences"])
   assert.ok(steps.includes('data-src={`/recordings/${example.clip}.mp4`}'))
   assert.ok(steps.includes('poster={`/recordings/${example.clip}.webp`}'))
@@ -162,7 +162,7 @@ test("Explore links to the same real app section without a practice interaction"
   assert.doesNotMatch(directory, /<Studio|import\(.*riley-try/)
 })
 
-const recordings = ["found", "goals", "team", "profile", "picks", "shortlist", "pace", "journey", "fit"]
+const recordings = ["found", "goals", "team", "profile", "picks", "shortlist", "pace", "fit", "email", "journey", "visit"]
 
 test("the homepage pairs local recordings with text, posters and a global motion button", async () => {
   const [home, tour] = await Promise.all([source("app/page.tsx"), source("components/product-tour.tsx")])
@@ -172,8 +172,8 @@ test("the homepage pairs local recordings with text, posters and a global motion
   assert.match(tour, /<h[23]\b/)
   assert.match(tour, /<button\b[^>]*\bdata-motion\b[^>]*aria-label="Pause videos"/)
   assert.match(tour, /return attachTour\(root\.current\)/)
-  assert.ok(tour.includes('data-src={`/recordings/${scene.id}.mp4`}'))
-  assert.ok(tour.includes('poster={`/recordings/${scene.id}.webp`}'))
+  assert.ok(tour.includes('data-src={`/recordings/${scene.clip ?? scene.id}.mp4`}'))
+  assert.ok(tour.includes('poster={`/recordings/${scene.clip ?? scene.id}.webp`}'))
   assert.match(tour, /<figcaption className="sr-only">\{scene\.description\}<\/figcaption>/)
   const scenes = Array.from(tour.matchAll(/\bid: "([a-z]+)"[\s\S]*?\bdescription: "([^"]+)"/g))
   assert.deepEqual(scenes.map(([, id]) => id), recordings)
@@ -181,13 +181,16 @@ test("the homepage pairs local recordings with text, posters and a global motion
   for (const [, id, description] of scenes) assert(description.length > 60, id)
   assert.match(scenes[0][2], /finds an 800m in 1:56 and a 1600m in 4:22/)
   assert.match(scenes[1][2], /Talk to Riley is the main action.*Type instead.*voice welcome/)
-  assert.match(scenes[2][2], /Tap Team.*original words.*training together/)
+  assert.match(scenes[2][2], /asks what you want.*coach.*answer.*trains together/)
   assert.match(scenes[3][2], /Review your profile.*800m result.*3\.8 GPA.*biology.*Midwest.*D3.*highlights biology/)
   assert.match(scenes[4][2], /reveals five schools.*reason.*Cedarveil.*800m.*Juniper Ferry.*biology.*Windrove.*Midwest/)
   assert.match(scenes[5][2], /estimated freshman ranges.*outdoor 800m time of 1:56.00/)
-  assert.match(scenes[6][2], /faster 800m time.*reset.*without editing.*personal best/)
-  assert.match(scenes[7][2], /Open a saved school from Journey.*GPA/)
-  assert.match(scenes[8][2], /800m time and GPA.*season and source/)
+  assert.match(tour, /id: "pace", clip: "saved"/)
+  assert.match(scenes[6][2], /five schools to two.*Journey.*Cedarveil.*81.*Juniper Ferry.*78/)
+  assert.match(scenes[7][2], /800m time and GPA.*season and source.*Coach Alex Lake/)
+  assert.match(scenes[8][2], /write to Coach Lake.*biology.*review.*hasn’t been sent/)
+  assert.match(scenes[9][2], /Cedarveil.*Your move.*Journey.*Review your first email/)
+  assert.match(scenes[10][2], /visit prep.*team, costs and classes.*pin.*overlapping practice/)
   assertValidRecordings(tour)
 })
 
@@ -204,8 +207,8 @@ function assertValidRecordings(tour) {
   }
 }
 
-test("all nine portrait recordings are silent, fast-starting and paired with local WebP posters", async () => {
-  await checkClips("recordings", recordings)
+test("all tour and guide recordings are silent, fast-starting and paired with local WebP posters", async () => {
+  await checkClips("recordings", [...recordings, "saved"])
   await checkClips("riley", [], ["track-bend.webp", "track-bend-mobile.webp"])
   const small = await readFile(path.join(root, "public/riley/track-bend-mobile.webp"))
   assert.equal(small.subarray(8, 12).toString(), "WEBP")

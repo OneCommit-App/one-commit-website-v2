@@ -44,12 +44,8 @@ export default function AfterRun() {
   return (
     <div className="oc-wrap oc-questions" id="questions" data-reading-area="">
       <div>
-        <h3>{hasConfiguredDownloadUrl ? "Start with your latest race." : "Request an invite."}</h3>
-        <p>{hasConfiguredDownloadUrl
-          ? "Check your results and tell Riley what you want in a team."
-          : email
-            ? "Add your event and best mark, then send your request."
-            : "Tell us a little about yourself."}</p>
+        <h3>Before you start</h3>
+        {email && <p>Add your event and best mark, then send your request.</p>}
       </div>
       <div className="oc-explanations">
         <ChapterDetail note={{

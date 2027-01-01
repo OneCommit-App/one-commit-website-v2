@@ -249,14 +249,14 @@ if (preview) {
       await fixture({ mobile: true, hash: "#read-how-it-works", init: replayFragment }, async page => {
         await page.waitForFunction(() => window.restoredOffset)
         assert(await page.evaluate(() => window.sawOldOffset))
-        assert.equal(await page.evaluate(() => window.sceneAtOldOffset), "pace")
+        assert.equal(await page.evaluate(() => window.sceneAtOldOffset), "shortlist")
         assert.equal(await page.evaluate(() => window.answerAtOldOffset), "read-how-it-works")
         await afterLayout(page)
         assert.equal(new URL(page.url()).hash, "#read-how-it-works")
         await reading(page, "how-it-works")
-        assert.equal(await page.locator("#app").getAttribute("data-scene"), "pace")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "shortlist")
         await page.locator("[data-next]").tap(inPlace)
-        await page.locator('#app[data-scene="journey"]').waitFor()
+        await page.locator('#app[data-scene="pace"]').waitFor()
         assert.equal(await page.locator("details[open]").count(), 0)
       })
     })
@@ -281,11 +281,11 @@ if (preview) {
     })
 
     await test("rotation and motion preference changes keep the current stop or answer in view", async () => {
-      await fixture({ mobile: true, hash: "#shortlist" }, async page => {
+      await fixture({ mobile: true, hash: "#journey" }, async page => {
         const check = async (pinned, answer = false) => {
-          await page.locator('#app[data-scene="shortlist"]' + (pinned ? "[data-pinned]" : ":not([data-pinned])")).waitFor()
+          await page.locator('#app[data-scene="journey"]' + (pinned ? "[data-pinned]" : ":not([data-pinned])")).waitFor()
           await afterLayout(page)
-          const box = await page.locator("#shortlist " + (answer ? "#read-explore[open] summary" : "h2")).boundingBox()
+          const box = await page.locator("#journey " + (answer ? "#read-explore[open] summary" : "h2")).boundingBox()
           assert(box && box.y >= 60 && box.y + box.height < page.viewportSize().height)
         }
         await check(true)
@@ -297,7 +297,7 @@ if (preview) {
         await check(false)
         await page.emulateMedia({ reducedMotion: "no-preference" })
         await check(true)
-        await page.locator("#shortlist summary").tap(inPlace)
+        await page.locator("#journey summary").tap(inPlace)
         await reading(page, "explore")
         await page.setViewportSize({ width: 852, height: 393 })
         await check(false, true)
@@ -312,8 +312,8 @@ if (preview) {
     await test("each pinned answer restores its exact stop and keyboard focus", async () => {
       await fixture({ mobile: true }, async page => {
         for (const [id, topic] of [
-          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "explore"],
-          ["pace", "how-it-works"], ["journey", "comparison"], ["fit", "coach"],
+          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "how-it-works"],
+          ["pace", "comparison"], ["fit", "coach"], ["email", "letter"], ["journey", "explore"],
         ]) {
           await page.locator('[data-stop="' + id + '"]').evaluate(el =>
             el.scrollIntoView({ block: "start", behavior: "instant" }))
@@ -343,17 +343,17 @@ if (preview) {
         // Scrolling can reach the next stop while the previous controls
         // are still painted. Deliver both events before the next frame.
         await note.locator('[data-read="comparison"]').evaluate(link => {
-          document.querySelector('[data-stop="shortlist"]').scrollIntoView({ block: "start", behavior: "instant" })
+          document.querySelector('[data-stop="picks"]').scrollIntoView({ block: "start", behavior: "instant" })
           link.click()
         })
         await afterLayout(page)
         assert.equal(new URL(page.url()).hash, "#read-comparison")
         await reading(page, "comparison")
-        assert.equal(await page.locator("#app").getAttribute("data-scene"), "journey")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "pace")
         await page.keyboard.press("Escape")
-        await page.waitForURL("**/#journey")
+        await page.waitForURL("**/#pace")
         await afterLayout(page)
-        await visibleQuestion(page.locator("#journey summary"))
+        await visibleQuestion(page.locator("#pace summary"))
       })
     })
 
@@ -367,7 +367,7 @@ if (preview) {
         assert.equal(await page.locator("[data-reading], details[open]").count(), 0)
         assert.equal(new URL(page.url()).hash, "#shortlist")
         await page.locator("#shortlist summary").tap(inPlace)
-        await reading(page, "explore")
+        await reading(page, "how-it-works")
         await page.keyboard.press("Escape")
         await page.waitForURL("**/#shortlist")
         await afterLayout(page)
@@ -379,8 +379,8 @@ if (preview) {
       await fixture({ mobile: true, reduce: true, hash: "#found" }, async page => {
         await page.setViewportSize({ width: 393, height: 852 })
         for (const [chapter, topic] of [
-          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "explore"],
-          ["pace", "how-it-works"], ["journey", "comparison"], ["fit", "coach"],
+          ["goals", "riley"], ["profile", "profile"], ["picks", "matching"], ["shortlist", "how-it-works"],
+          ["pace", "comparison"], ["fit", "coach"], ["email", "letter"], ["journey", "explore"],
         ]) {
           const title = page.locator("#" + chapter + " h2")
           const question = page.locator("#read-" + topic + " summary")
