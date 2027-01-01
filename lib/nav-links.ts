@@ -19,14 +19,10 @@ export type NavLink = { label: string; href: string; wide?: boolean }
  * colleges to someone looking for a team.
  */
 export const primaryNavLinks: NavLink[] = [
-  { label: "Find colleges", href: "/explore" },
+  { label: "Meet Riley", href: "/riley" },
   { label: "How it works", href: "/how-it-works" },
-  { label: "Guides", href: "/guides" },
-  { label: "Pricing", href: "/pricing" },
+  { label: "Find colleges", href: "/explore" },
   { label: "Parents", href: "/parents" },
-  { label: "Coaches", href: "/coaches" },
-  { label: "High schools", href: "/schools" },
-  { label: "Programs", href: "/athletic-programs", wide: true },
 ]
 
 export const mobileNavLinks: NavLink[] = [

@@ -112,7 +112,7 @@ export default function GuidesPage() {
 
         <StartBand
           title="Rather have some help?"
-          body="Riley is the AI recruiting coach in the OneCommit app. It finds Division III schools that fit, drafts your emails and, on approved accounts, helps you answer coaches."
+          body="Tell Riley, your AI recruiting coach, what you want in a team. Check your matches and decide who to contact. Approved accounts can draft emails with Riley."
           source="guides_end"
         />
       </main>

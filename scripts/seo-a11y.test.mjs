@@ -65,7 +65,7 @@ test("indexable routes publish titles, descriptions, Open Graph, Twitter, and si
   assert.match(layout, /robots:\s*\{[\s\S]*index:\s*true/)
   assert.match(layout, /sharedOgImage/)
   assert.match(seo, /summary_large_image/)
-  assert.match(seo, /Riley does the legwork/)
+  assert.match(seo, /alt: "OneCommit\. Talk to Riley\. Find your team\. College track and cross country recruiting\."/)
   assert.match(sitemap, /https:\/\/www\.onecommit\.us",/)
 
   for (const [file, route] of indexablePages) {
@@ -110,45 +110,149 @@ test("public text does not use the sub-AA ink-faint utility", async () => {
   assert.ok(!css.includes("rgba(233, 242, 236, 0.45)"), "dark ink-faint is still below 4.5:1")
 })
 
-test("screen alt text describes the capture, and headings precede the figures they name", async () => {
-  const [download, audience, how, captures, loop] = await Promise.all([
-    source("app/download/page.tsx"),
-    source("components/b2b/audience-page.tsx"),
-    source("components/home/how-it-works.tsx"),
-    source("components/home/app-screens.tsx"),
-    source("components/home/agent-loop.tsx"),
-  ])
-  // The tour and the time trial open the same screenshots. Require both to
-  // render that reader and check the copy at its single source of truth.
-  for (const surface of [how, loop]) {
-    assert.match(surface, /import .*AppScreens.* from "\.\/app-screens"/)
-    assert.match(surface, /<AppScreens\b/)
-  }
-  const family = await source("components/parents/reply-preview.tsx")
-  assert.match(family, /<button[^>]+type="button"[^>]+aria-current=/)
-  assert.match(family, /<noscript>[\s\S]+practice\.slice\(1\)[\s\S]+item\.text[\s\S]+<\/noscript>/)
-  assert.match(family, /<AppScreens[^>]+items=\{practice\}/)
-  assert.match(family, /<DeviceFrame[^>]*alt=\{current\.alt\}/)
-  assert.match(family, /alt: "Riley shows a sample reply.*unsent/)
-  assert.match(family, /alt: "Practice reply.*No attachment/)
-  assert.match(family, /alt: "Unsent reply.*Hold to practice sending/)
-  assert.doesNotMatch(family, /mailto:|fetch\(|<form|<input|<textarea|localStorage|sessionStorage|sendBeacon/i)
-  assert.match(how, /<DeviceFrame[^>]*alt=\{screen\.alt\}/)
-  assert.match(captures, /<Image[^>]*alt=\{screen\.alt\}/)
-  assert.match(captures, /alt: ".*sample introduction.*North Central.*edit.*approve/)
-  assert.match(captures, /alt: ".*sample coach reply.*two requests.*invitation.*draft/)
-  for (const text of [download, audience, captures]) {
-    assert.match(text, /2:16\.40.+2:15\.80.+example 800 m ranges/, "Explain the personal best and the sample comparison")
-    assert.match(text, /\/tour\/try-time\.webp/)
-    assert.doesNotMatch(text, /earlier beta build|\/app\/pipeline\.png/)
-  }
-  assert.match(audience, /sample coach reply.+transcript, schedule and invitation/)
-  assert.ok(how.indexOf("<h2") >= 0 && how.indexOf("<h2") < how.indexOf("<figure"))
-  const heading = audience.indexOf('id="athlete-workspace-heading"')
-  assert.ok(heading >= 0 && heading < audience.indexOf('src="/tour/try-time.webp"'))
+const simulatedDemo = /<AppFilm|<HoldToSend|<RileyTry|<AgentLoop|<RaceDay|<AppScreens|<DeviceFrame|<AveryExample|<RileyOrb|\/film\/|\/tour\/|Avery/
 
-  const howBody = how.slice(how.indexOf("export default function HowItWorks"))
-  const howH2 = howBody.indexOf("<h2")
-  const howH3 = howBody.indexOf("<h3")
-  assert.ok(howH2 >= 0 && howH3 > howH2, "how-it-works must not open a step heading before its section heading")
+test("secondary pages have one app link and only Meet Riley adds its own native recordings", async () => {
+  const surfaces = [
+    "app/about/page.tsx", "app/parents/page.tsx", "app/how-it-works/page.tsx",
+    "app/download/page.tsx", "app/riley/page.tsx", "components/b2b/audience-page.tsx",
+  ]
+  for (const file of surfaces) {
+    const page = await source(file)
+    assert.equal((page.match(/href="\/#app"/g) || []).length, 1, file)
+    const label = file === "app/download/page.tsx"
+      ? page.replace(/<ArrowRight aria-hidden size=\{18\} \/>/, "")
+      : page
+    assert.match(label, /<Link\b[^>]*href="\/#app"[^>]*prefetch=\{false\}[^>]*>\s*Take the app tour\s*<\/Link>/, file)
+    assert.doesNotMatch(page, /<video\b|<iframe\b|<ProductTour\b/, file)
+    assert.doesNotMatch(page, simulatedDemo, file)
+    assert.equal(page.includes("<RileySteps>"), file === "app/riley/page.tsx", file)
+  }
+  const steps = await source("components/riley/riley-steps.tsx")
+  assert.doesNotMatch(steps, simulatedDemo)
+  assert.doesNotMatch(steps, /<iframe\b|<ProductTour\b|<textarea|<input|contentEditable|getUserMedia|fetch\(/)
+  assert.match(steps, /return attachTour\(root\.current\)/)
+  assert.match(steps, /<button\b[^>]*data-motion[^>]*aria-label="Pause videos"/)
+  assert.match(steps, /<figcaption>Sample profile · App recording/)
+  assert.match(steps, /\{example\.description\}/)
+  assert.deepEqual([...steps.matchAll(/id: "([a-z]+)"/g)].map(m => m[1]), ["talk", "preferences"])
+  assert.ok(steps.includes('data-src={`/recordings/${example.clip}.mp4`}'))
+  assert.ok(steps.includes('poster={`/recordings/${example.clip}.webp`}'))
+  assert.deepEqual([...steps.matchAll(/clip: "([a-z]+)"/g)].map(m => m[1]), ["goals", "team"])
+  assert.doesNotMatch(steps, /Typed setup|Hugh types|type, or speak/i)
+  assertValidRecordings(steps)
+})
+
+test("Explore links to the same real app section without a practice interaction", async () => {
+  const directory = await source("components/explore/explorer.tsx")
+  assert.match(directory, /<Link\b[^>]*id="try-riley"[^>]*href="\/#app"/)
+  assert.doesNotMatch(directory, /<Studio|import\(.*riley-try/)
+})
+
+const recordings = ["found", "goals", "team", "profile", "picks", "shortlist", "pace", "journey", "fit"]
+
+test("the homepage pairs local recordings with text, posters and a global motion button", async () => {
+  const [home, tour] = await Promise.all([source("app/page.tsx"), source("components/product-tour.tsx")])
+  assert.match(home, /<ProductTour\b/)
+  assert.doesNotMatch(home + tour, simulatedDemo)
+  assert.match(tour, /<section\b[^>]*\bid="app"/)
+  assert.match(tour, /<h[23]\b/)
+  assert.match(tour, /<button\b[^>]*\bdata-motion\b[^>]*aria-label="Pause videos"/)
+  assert.match(tour, /return attachTour\(root\.current\)/)
+  assert.ok(tour.includes('data-src={`/recordings/${scene.id}.mp4`}'))
+  assert.ok(tour.includes('poster={`/recordings/${scene.id}.webp`}'))
+  assert.match(tour, /<figcaption>[^<]*<span className="sr-only">[^<]*\{scene\.description\}<\/span><\/figcaption>/)
+  const scenes = Array.from(tour.matchAll(/\bid: "([a-z]+)"[\s\S]*?\bdescription: "([^"]+)"/g))
+  assert.deepEqual(scenes.map(([, id]) => id), recordings)
+  for (const [, id, description] of scenes) assert(description.length > 60, id)
+  assert.match(scenes[0][2], /finds an 800m in 1:56 and a 1600m in 4:22/)
+  assert.match(scenes[1][2], /Talk to Riley is the main action.*Type instead.*voice welcome/)
+  assert.match(scenes[2][2], /Tap Team.*original words.*training together/)
+  assert.match(scenes[3][2], /Review your profile.*800m result.*3\.8 GPA.*biology.*Midwest.*D3.*highlights biology/)
+  assert.match(scenes[4][2], /reveals five fictional schools.*reason/)
+  assert.match(scenes[5][2], /estimated freshman ranges.*outdoor 800m time of 1:56.00/)
+  assert.match(scenes[6][2], /faster 800m time.*reset.*without editing.*personal best/)
+  assert.match(scenes[7][2], /Open a saved school from Journey.*GPA/)
+  assert.match(scenes[8][2], /800m time and GPA.*season and source/)
+  assertValidRecordings(tour)
+})
+
+function assertValidRecordings(tour) {
+  const videos = tour.match(/<video\b[^>]*>/g) || []
+  assert(videos.length > 0)
+  for (const video of videos) {
+    for (const attr of ["data-recording", "data-src=", "poster=", 'preload="none"', "muted", "playsInline", "loop"]) {
+      assert.ok(video.includes(attr), `recording is missing ${attr}`)
+    }
+    assert.match(video, /\baria-(?:label|labelledby|describedby|hidden)=/)
+    assert.doesNotMatch(video, /\s(?:src=|autoPlay\b|controls\b)/i)
+  }
+}
+
+test("all nine portrait recordings are silent, fast-starting and paired with local WebP posters", async () => {
+  await checkClips("recordings", recordings)
+  await checkClips("riley", [], ["track-bend.webp", "track-bend-mobile.webp"])
+  const small = await readFile(path.join(root, "public/riley/track-bend-mobile.webp"))
+  assert.equal(small.subarray(8, 12).toString(), "WEBP")
+  assert(small.length < 48000)
+})
+
+async function checkClips(directory, names, photos = []) {
+  const folder = path.join(root, "public", directory)
+  const assets = (await readdir(folder)).filter(file => /\.(?:mp4|webp)$/i.test(file)).sort()
+  assert.deepEqual(assets, names.flatMap(name => [name + ".mp4", name + ".webp"]).concat(photos).sort())
+  for (const name of names) {
+    const [movie, poster] = await Promise.all(["mp4", "webp"].map(ext => readFile(path.join(folder, name + "." + ext))))
+    assert.equal(movie.subarray(4, 8).toString(), "ftyp", name)
+    assert(movie.length > 300000 && movie.length < 1700000, name)
+    const moov = movie.indexOf("moov")
+    const mdat = movie.indexOf("mdat")
+    assert(moov > 0 && moov < mdat, name)
+    const header = movie.subarray(moov, mdat)
+    assert(header.includes("vide") && !header.includes("soun"), name)
+    // Track headers end in width and height as 16.16 fixed-point values.
+    const track = header.indexOf("tkhd") - 4
+    assert(track > 0, name)
+    const end = track + header.readUInt32BE(track)
+    const width = header.readUInt32BE(end - 8)
+    assert(width > 0 && width < header.readUInt32BE(end - 4), name)
+    assert.equal(poster.subarray(8, 12).toString(), "WEBP", name)
+    assert(poster.length > 9000 && poster.length < 140000, name)
+  }
+}
+
+test("drafts still require permission, account access and athlete approval", async () => {
+  const access = await source("app/download/page.tsx")
+  assert.match(access, /You need email access to create or approve drafts\./)
+  assert.match(access, /With your permission, Riley can help draft a message\..*test inbox\./)
+  assert.match(access, /connect Outlook on an approved account and approve each email yourself/)
+  assert.doesNotMatch(access, /and get a first draft|your marks and draft emails/)
+  const riley = await source("app/riley/page.tsx")
+  assert.match(riley, /With email access and your permission/)
+  assert.match(riley, /You review each draft and decide what to send/)
+})
+
+test("motion is optional and the recording player never collects visitor input", async () => {
+  const player = await source("components/recordings.ts")
+  assert.match(player, /prefers-reduced-motion: reduce/)
+  assert.match(player, /\.saveData/)
+  assert.match(player, /visibilitychange/)
+  assert.match(player, /new IntersectionObserver/)
+  assert.match(player, /observer\.disconnect\(/)
+  assert.match(player, /reduced\.removeEventListener\(/)
+  assert.match(player, /Play videos/)
+  assert.match(player, /Pause videos/)
+  assert.doesNotMatch(player, /getUserMedia|SpeechRecognition|speechSynthesis|localStorage|sessionStorage|document\.cookie|fetch\(|sendBeacon|setInterval|mailto:/)
+  // Media events update the camera. Only a bounded move may request its next frame.
+  assert.match(player, /addEventListener\('timeupdate', paint/)
+  assert.match(player, /if \(t < 1\) flight = requestAnimationFrame\(tick\)/)
+  assert.match(player, /clearTimeout\(delay\)/)
+  assert.match(player, /cancelAnimationFrame\(flight\)/)
+  assert.match(player, /removeEventListener\(type, user\)/)
+  assert.match(player, /if \(!frame\) frame = requestAnimationFrame\(measure\)/)
+  assert.match(player, /cancelAnimationFrame\(frame\)/)
+  assert.match(player, /attachRecordings\(root\)/)
+  assert.match(player, /focus\(\{ preventScroll: true \}\)/)
+  assert.match(player, /toggleAttribute\(['"]inert['"], hidden\)/)
+  assert.match(player, /removeAttribute\(['"]inert['"]\)/)
 })

@@ -15,7 +15,7 @@
     "check:headers": "node scripts/check-headers.mjs",
     "shoot": "node scripts/shoot.mjs",
     "lh": "node scripts/lighthouse.mjs",
-    "test:unit": "node --no-warnings scripts/riley-preview.mjs --check && node --test scripts/college-search.test.mjs scripts/comparison-criteria.test.mjs scripts/riley-guide.test.mjs scripts/riley-opportunity.test.mjs scripts/riley-after-race.test.mjs scripts/current-programs.test.mjs scripts/search-names.test.mjs scripts/security-headers.test.mjs scripts/pricing-page.test.mjs scripts/b2b-claims.test.mjs scripts/privacy-disclosures.test.mjs scripts/seo-a11y.test.mjs scripts/structured-data.test.mjs scripts/guides.test.mjs scripts/check-copy.test.mjs scripts/download-url-rules.test.mjs scripts/shoot/*.test.mjs scripts/performance/*.test.mjs"
+    "test:unit": "node --no-warnings scripts/riley-preview.mjs --check && node --test scripts/college-search.test.mjs scripts/download-page.test.mjs scripts/comparison-criteria.test.mjs scripts/riley-guide.test.mjs scripts/riley-opportunity.test.mjs scripts/riley-after-race.test.mjs scripts/current-programs.test.mjs scripts/search-names.test.mjs scripts/security-headers.test.mjs scripts/pricing-page.test.mjs scripts/b2b-claims.test.mjs scripts/privacy-disclosures.test.mjs scripts/seo-a11y.test.mjs scripts/structured-data.test.mjs scripts/guides.test.mjs scripts/check-copy.test.mjs scripts/download-url-rules.test.mjs scripts/shoot/*.test.mjs scripts/performance/*.test.mjs"
   },
   "engines": {
     "node": "24.x"

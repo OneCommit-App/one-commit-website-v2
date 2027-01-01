@@ -317,7 +317,9 @@ export const loadCases = {
     await advance(25001)
     await retry(2)
     await push(1,"end")
-    await page.locator(".ec-slot:focus").waitFor()
+    await page.locator(".ec-row").first().waitFor()
+    assert.equal(await page.locator("#try-riley").getAttribute("href"),"/#app")
+    assert.equal(await page.locator(".rt-studio").count(),0)
     assert.equal(await page.getByRole("dialog").count(),0)
     assert(page.url().endsWith("#try-riley"))
   },

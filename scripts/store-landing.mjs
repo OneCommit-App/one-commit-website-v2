@@ -56,6 +56,29 @@ export function storeActions(html, path) {
     const source = attribute(tag, "data-funnel-source")
     const href = attribute(tag, "href")
     if (!source || attribute(tag, "data-funnel-event") !== "download_click") continue
+    if (attribute(tag, "data-platform-choice") === "true") {
+      const inPage = path === "/download"
+      if (href !== (inPage ? "#access-heading" : "/download") ||
+          (inPage && !html.includes('id="access-heading"'))) {
+        throw new Error("Broken platform choice on " + path)
+      }
+      if (actions.has(source) && actions.get(source) !== "/download") {
+        throw new Error("Conflicting download links on " + path)
+      }
+      actions.set(source, "/download")
+      continue
+    }
+    if (href === "#request-access") {
+      // A local invitation must lead to the visible group on this page.
+      // It never supplies a store entry to requireStoreActions.
+      const rendered = html.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      const groups = (rendered.match(/<div\b[^>]*>/gi) || []).filter(el => attribute(el, "id") === "request-access")
+      if (path !== "/download" || source !== "download_header" || groups.length !== 1 ||
+          attribute(groups[0], "tabindex") !== "-1" || attribute(groups[0], "role") !== "group") {
+        throw new Error("Broken invite target on " + path)
+      }
+      continue
+    }
     if (href === "/download" || href.startsWith("mailto:")) continue
     const key = source === "download_page_ios" ? "NEXT_PUBLIC_IOS_DOWNLOAD_URL"
       : source === "download_page_android" ? "NEXT_PUBLIC_ANDROID_DOWNLOAD_URL"
@@ -69,16 +92,44 @@ export function storeActions(html, path) {
   return actions
 }
 
+// Only the page copy counts. Serialized data may also include the unused
+// disclosure from the other download state.
+export function requireConfiguredAbout(html) {
+  const copy = html
+    .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+  if (!copy.includes("tap get the app to download it.") ||
+      copy.includes("no public download yet") || copy.includes("public app download links are not configured yet")) {
+    throw new Error("About page does not reflect the configured download state")
+  }
+}
+
 export function requireStoreActions(pages) {
   const primary = pages.get("/download")?.get("download_page_primary")
+  if (!primary || primary === "/download" || pages.get("/")?.get("home_hero") !== primary) {
+    throw new Error("Missing or inconsistent store action home_hero or download_page_primary")
+  }
+  const host = new URL(primary).hostname
+  const other = host === "play.google.com" ? "download_page_ios"
+    : host === "apps.apple.com" || host === "testflight.apple.com" ? "download_page_android" : null
+  const alternate = other ? pages.get("/download")?.get(other) : undefined
+  if (alternate === "/download" || alternate === primary || pages.get("/")?.get("home_hero_alternate") !== alternate) {
+    throw new Error("Missing or inconsistent alternate platform download on /")
+  }
+
+  // Only named store actions should pick a platform when both stores are live.
+  const generic = alternate ? "/download" : primary
   const required = [
-    ["/", "home_nav"],
-    ["/", "home_hero"],
-    ["/download", "download_page_primary"],
-    ["/about", "about_header"],
+    ["/", "home_nav"], ["/", "home_final_cta"],
+    ["/download", "download_header"],
+    ["/about", "about_header"], ["/about", "about_hero"],
+    ["/coaches", "coaches_header"], ["/schools", "schools_header"],
+    ["/athletic-programs", "athletic_programs_header"],
   ]
   for (const [path, source] of required) {
-    if (!primary || pages.get(path)?.get(source) !== primary) {
+    if (pages.get(path)?.get(source) !== generic) {
       throw new Error("Missing or inconsistent store action " + source + " on " + path)
     }
   }

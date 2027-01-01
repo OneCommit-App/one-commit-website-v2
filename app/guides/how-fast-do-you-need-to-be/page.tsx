@@ -35,8 +35,8 @@ export default function LevelGuide() {
       sourceKeys={["ncaaOdds", "ncaaParticipation"]}
       related={relatedGuides("email-a-college-coach", "cross-country", "track-scholarships")}
       start={{
-        title: "Do this for a whole list of schools",
-        body: "OneCommit compares your marks, grades and preferences with Division III programs and tells you why each one is on your list.",
+        title: "Where does your time fit?",
+        body: "Compare your time with first-year results where they’re available. Try a faster time and see which teams come into range.",
       }}
       analyticsSource="guide_level"
     >

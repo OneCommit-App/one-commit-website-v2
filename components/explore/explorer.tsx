@@ -1,7 +1,7 @@
 "use client"
 
-import dynamic from "next/dynamic"
-import type { Priorities } from "@/lib/riley-guide"
+import Link from "next/link"
+
 import { entriesNote } from "./entries-note"
 import { type KeyboardEvent, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CirclePlus, MapPin, Search, SlidersHorizontal, Undo2, X } from "lucide-react"
@@ -9,7 +9,7 @@ import {
   type Filters, type Index, type School, requestedScope, scopeTitle, selectedName,
   count, excludedCampus, initial, levels, locationName, money, otherReports, ownership, priceCoverage, previewFacts, programStatus, results, searchAlternatives, searchPlans, suggestions, sports, states, teams, togglePick,
 } from "@/lib/college-search"
-import { type Shortlist, readShortlist, shortlistValue, swapSchool } from "@/lib/shortlist"
+import { type Shortlist, shortlistValue, swapSchool } from "@/lib/shortlist"
 import { keepViewedCriteria } from "@/lib/comparison-criteria"
 import type { Series } from "./school-evidence"
 import { loadCatalogue, type LoadFault } from "./catalogue-loader"
@@ -18,9 +18,9 @@ import { SavedList, useShortlist } from "./shortlist"
 import CollegeMap, { mapLabel } from "./college-map"
 import { Compare, ComparisonTitle, Detail, type Reading, startingView } from "./college-detail"
 import { FieldPicker, Modal, MoreFilters, Places } from "./college-filters"
+import { DivisionPicker, divisionRequest, linkedDivision } from "./division-picker"
 
-const Studio = dynamic(()=>import("@/components/riley-try/studio"),{loading:()=><p role="status" className="ec-try-loading">Opening the Riley preview...</p>})
-type Profile = { type: "profile"; school: School; choice?: Series; fromTray?: boolean; trial?:Filters; direct?:boolean; fromCompare?:boolean }
+type Profile = { type: "profile"; school: School; choice?: Series; fromTray?: boolean; direct?:boolean; fromCompare?:boolean }
 type Panel = { type: "study" } | { type:"compare"; returnId?:number } | { type:"filter"; draft?:Filters }
   | Profile | { type:"missing" } | { type: "swap"; school: School; back?: Profile }
 // A profile belongs to this document only. Its history marker is a local
@@ -238,45 +238,6 @@ function SearchProposal({ index, options, choose }: {index:Index; options:Previe
 export default function Explorer() {
   const [index, setIndex] = useState<Index | null>(null)
   const [attempt, retry] = useState(0)
-  const [studioState, showStudio] = useState<"new"|"open"|"paused">("new")
-  const studio = studioState==="open"
-  const trigger = useRef<HTMLButtonElement>(null)
-  const trySlot = useRef<HTMLDivElement>(null)
-  useEffect(()=>{
-    const jump=()=>{ if(window.location.hash==="#try-riley") showStudio("open") }
-    jump()
-    window.addEventListener("hashchange",jump)
-    return ()=>window.removeEventListener("hashchange",jump)
-  },[])
-  useEffect(()=>{
-    if(!studio || !index) return
-    trySlot.current?.focus({preventScroll:true})
-    trySlot.current?.scrollIntoView({block:"start"})
-  },[studio,index])
-  const leaveStudio=(resume:boolean)=>{
-    // Keep unfinished work in this mounted tab only. A fresh visit never
-    // imports a request, ranking, location or any part of the prompt.
-    showStudio(resume?"paused":"new")
-    if(location.hash==="#try-riley") history.replaceState(history.state,"",location.pathname+location.search)
-    requestAnimationFrame(()=>trigger.current?.focus())
-  }
-  const inspectTrial=(id:number,p:Priorities,source?:"name")=>{
-    const school=index?.schools.find(s=>s.id===id)
-    if(!school) return
-    if(p.anyTeam && !p.team) {
-      // No team chosen yet, so open the school with every team showing.
-      inspect({type:"profile",school,direct:true,trial:initial})
-      return
-    }
-    if(!p.team || !p.sport) {
-      // Only an explicit campus lookup can precede a team choice. Use the
-      // neutral directory scope, including on an intentional first pick.
-      if(source==="name") inspect({type:"profile",school,direct:true,trial:initial})
-      return
-    }
-    const choice={team:p.team,sport:p.sport}
-    inspect({type:"profile",school,choice,trial:{...initial,...choice,field:p.field,division:p.division,netBelow:p.maxPrice}})
-  }
   const [failed, fail] = useState<LoadFault | null>(null)
   const [slow, setSlow] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -290,13 +251,16 @@ export default function Explorer() {
     retry(n=>n+1)
   }
   const [filters, change] = useState<Filters>(initial)
+  // The public link seeds this visit only. Opening or closing a profile
+  // must not reapply it or reset a visitor's subsequent search.
+  useEffect(() => {
+    const division = linkedDivision(location.hash)
+    if (division) change(previous => ({ ...previous, division }))
+  }, [])
   const [page, grow] = useState(firstPage)
   const [selection, select] = useState<Shortlist | null>(null)
   // In-tab reading position stays separate from the opt-in saved shortlist.
   const [reading, read] = useState<Reading>(startingView)
-  // Keep the current event independent of the saved list and of reading
-  // history. A comparison can reopen through Back, Forward or the tray.
-  const [trialEvent,setTrialEvent] = useState<Pick<Priorities,"team"|"sport"|"event">>()
   // Keep working edits in this tab. Only Visit prep can opt into saving progress.
   const fresh: Reading = { ...startingView, visits:reading.visits, criteria:reading.criteria }
   const [undo, setUndo] = useState<{
@@ -311,12 +275,16 @@ export default function Explorer() {
   const suggestion = useRef<HTMLButtonElement>(null)
   const current = useDeferredValue(filters)
   const [previous, remember] = useState<Filters | null>(null)
-  const plans = useMemo(()=>index && filters.query ? searchPlans(index,filters) : [], [index,filters])
+  const plans = useMemo(() => {
+    if (!index || !filters.query) return []
+    const single = divisionRequest(index, filters)
+    return single ? [single] : searchPlans(index, filters)
+  }, [index, filters])
   const prices = useMemo(()=>index ? priceCoverage(index,current) : null, [index,current])
   const overview = useRef<HTMLHeadingElement>(null)
   const viewPicks = useRef<HTMLButtonElement>(null)
   // A local profile is one browser step. Only an opaque key enters history.
-  // The search, trial and picks never leave React, even when a link is requested.
+  // The search and picks never leave React, even when a link is requested.
   const entry = useRef<{ key:string; profile:Profile; trigger:HTMLButtonElement | null; top?:number; active:boolean } | null>(null)
   const resumeCompare = useRef<{ returnId?:number } | null>(null)
   // Give the comparison one step in this tab. Only an opaque identifier
@@ -334,22 +302,6 @@ export default function Explorer() {
       comparisonEntry.current = null
     }
     open({type:"compare"})
-  }
-  // An explicit tap can start a working comparison. A later Riley sort must
-  // never replace someone's picks, comparison edits or visit progress.
-  const compareTrial = (ids:number[],p:Priorities,context:string) => {
-    if (!selection) {
-      if (!index || (!p.team && !p.anyTeam) || !p.sport || ids.length<2) return
-      const list = readShortlist(shortlistValue({ids,team:p.team,sport:p.sport}),index)
-      if (!list) return
-      select(list)
-      // This label belongs to this particular ranked set in this tab. Keep
-      // it out of both the savable shortlist and the browser history.
-      read({...fresh,criteria:{field:p.field,level:"b",netBelow:p.maxPrice},
-        ranked:{...list,field:p.field,context}})
-      setUndo(null)
-    }
-    showComparison()
   }
   const dismissComparison = () => {
     const own = comparisonEntry.current
@@ -410,8 +362,8 @@ export default function Explorer() {
     try {
       const key = nextProfileKey()
       history.pushState({...history.state, ocProfile:key},"")
-      // Keep a trial opener only in this tab. No DOM state goes in history.
-      const button = profile.trial && document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
+      // Keep the school opener only in this tab. No DOM state goes in history.
+      const button = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
       entry.current = {key,profile,trigger:button,top:button?.getBoundingClientRect().top,active:true}
     } catch {
       entry.current = null // Browsing still works with history disabled.
@@ -420,7 +372,7 @@ export default function Explorer() {
   }
   // The modal's cleanup and the browser's history traversal can finish
   // in either order. Both use the same fallback so a fast close never
-  // jumps past the trial to the full catalogue.
+  // jumps past the originating school.
   const restoreFocus = useCallback((allowOverview:boolean) => {
     const own = entry.current
     requestAnimationFrame(()=>{
@@ -433,8 +385,11 @@ export default function Explorer() {
         return
       }
       const opener = own?.trigger
-      if (document.activeElement!==document.body && document.activeElement!==opener) return
-      if (location.hash==="#try-riley" && opener?.isConnected && opener.getClientRects().length) {
+      // After “Get campus link”, Back can focus the previous URL fragment.
+      // Restore the school in that case, but respect any other new focus.
+      const atFragment = document.activeElement?.matches(":target:is(#try-riley, .ec-divisions button)")
+      if (document.activeElement!==document.body && document.activeElement!==opener && !atFragment) return
+      if (opener?.isConnected && opener.getClientRects().length) {
         if (document.activeElement!==opener) opener.focus({preventScroll:true})
         // The router can reset scroll to the fragment even when focus
         // survived. Keep this school in the same place after Back or Escape.
@@ -514,7 +469,7 @@ export default function Explorer() {
       if (own?.active) {
         own.active = false
         if (!target && (document.activeElement===viewPicks.current ||
-          (own.trigger && location.hash==="#try-riley"))) restoreFocus(false)
+          own.trigger)) restoreFocus(false)
       }
       if (target) {
         if (panel?.type==="compare") resumeCompare.current = {}
@@ -584,15 +539,14 @@ export default function Explorer() {
     }
     const target = linkedCampus(verified)
     focusResultsOnLoad.current = !target && !!reload.current && document.activeElement===reload.current
-    if (target) showStudio("new")
     setIndex(verified)
     open(target)
   },fail),[attempt])
   useEffect(()=>{
     if (!index || !focusResultsOnLoad.current) return
     focusResultsOnLoad.current=false
-    if (!studio && !panel && document.activeElement===document.body) overview.current?.focus()
-  },[index,studio,panel])
+    if (!panel && document.activeElement===document.body) overview.current?.focus()
+  },[index,panel])
   const list = useMemo(() => index ? results(index,current) : empty, [index,current])
   const options = useMemo(()=>index ? plans.map(f=>({ f, schools:results(index,f) })) : [], [index,plans])
   const proposing = options.length>0 && list.length===0 && filters===current
@@ -631,7 +585,10 @@ export default function Explorer() {
       target=directory.current?.querySelectorAll<HTMLButtonElement>(".ec-row .ec-main")[pending.firstAdded]
     }
     const destination=target ?? overview.current
-    destination?.focus()
+    // Keyboard focus should move with the newly revealed rows, including
+    // when the page normally animates long scrolls.
+    destination?.focus({ preventScroll: true })
+    destination?.scrollIntoView({ block: "nearest", behavior: "instant" })
   },[current,filters,page,panel])
   const loadMore = (from:HTMLButtonElement) => {
     afterAction.current=from===document.activeElement && current===filters ? {from,firstAdded:page} : null
@@ -640,6 +597,14 @@ export default function Explorer() {
   const apply = (set: Partial<Filters>, from?:HTMLButtonElement, chip?:number) => {
     afterAction.current=from && from===document.activeElement ? {from,chip} : null
     remember(null)
+    if (set.division !== undefined) {
+      const seed = linkedDivision(location.hash)
+      if (seed && seed !== set.division) {
+        // Retire a stale public link without publishing search choices.
+        try { history.replaceState(history.state, "", location.pathname + location.search) }
+        catch { /* Filtering still works if the browser blocks history changes. */ }
+      }
+    }
     change(previous => ({ ...previous, ...set }))
     grow(firstPage)
     open(null)
@@ -648,7 +613,7 @@ export default function Explorer() {
     search.current?.blur()
     requestAnimationFrame(()=>{
       overview.current?.focus({preventScroll:true})
-      overview.current?.scrollIntoView({ block:"start" })
+      overview.current?.scrollIntoView({ block:"start", behavior:"instant" })
     })
   }
   const choose = (next: Filters) => {
@@ -686,14 +651,10 @@ export default function Explorer() {
       revisePicks(selection,ids.length ? {...selection,ids} : null)
       return
     }
-    // A trial starts a comparison with the field and price the athlete saw,
-    // including empty values. Later picks cannot replace those in-tab choices.
-    const trial = !selection && panel?.type==="profile" ? panel.trial : undefined
     const direct = panel?.type==="profile" && panel.direct
     // Only the first pick can start Compare from an unapplied search preview.
     const preview = !selection && !direct ? proposal?.f : undefined
-    const criteria = trial ? {level:trial.level,field:trial.field,netBelow:trial.netBelow}
-      : preview ? keepViewedCriteria(fresh.criteria,preview,filters) : fresh.criteria
+    const criteria = preview ? keepViewedCriteria(fresh.criteria,preview,filters) : fresh.criteria
     read({...fresh,criteria})
     setUndo(null)
     const scope = direct ? initial : panelFilters
@@ -771,6 +732,7 @@ export default function Explorer() {
   ]
   const extra = chips.filter(([field])=>!!field)
   const hasSearch = !!(filters.query || extra.length)
+  const divisionOnly = !!filters.division && !filters.query && extra.length === 1 && !previous
   const place = index && outside && locationName(outside)+(index.repeated.has(outside.id) ? " · ID "+outside.id : "")
   const campusNotice = outside && <aside className="ec-status ec-report-gap" aria-label="Campus outside your filters">
     <div role="status">
@@ -795,29 +757,23 @@ export default function Explorer() {
     </div>
   </aside>
   return <div className={"ec" + (picked.length ? " ec-has-picks" : "")}>
-    <section className={"ec-hero"+(studio && index?" ec-trial-open":"")} aria-labelledby="ec-heading">
+    <section className="ec-hero" aria-labelledby="ec-heading">
       <div className="ec-frame">
         <div className="ec-headline">
-          <p className="ec-kicker"><span aria-hidden="true"/> College search</p>
-          <h1 id="ec-heading">Find your schools.</h1>
-          <p className="ec-lede">Explore 5,754 colleges and career schools. Compare teams, majors and costs.</p>
-          {/* The studio takes over this id once it opens, so the link always has a target. */}
-          <button type="button" className="ec-riley" id={studioState!=="new" && index ? undefined : "try-riley"} ref={trigger} onClick={()=>{showStudio("open"); if (failed) reload.current?.focus()}} aria-expanded={studio}>
-            <span aria-hidden="true" className="ec-voice-lines">{[7,14,21,10,16,6].map(h=><i key={h} style={{height:h}}/>)}</span>
-            {studioState==="paused"?"Resume Riley preview":"Build a list with Riley"} <ArrowRight size={18} aria-hidden="true"/>
-          </button>
+          <p className="ec-kicker">Track &amp; cross country</p>
+          <h1 id="ec-heading">Find your team.</h1>
+          <p className="ec-lede">Compare colleges by location, major and cost.</p>
+          <Link prefetch={false} className="ec-riley" id="try-riley" href="/#app">
+            Take the app tour <ArrowUpRight size={16} aria-hidden="true"/>
+          </Link>
         </div>
         <CollegeMap base={index?.schools ?? empty} found={mapList} pinned={schools} preview={proposing}/>
       </div>
-      {studioState!=="new" && index && <div className="ec-slot" hidden={!studio} ref={trySlot} tabIndex={-1}>
-        <Studio index={index} close={leaveStudio} inspect={inspectTrial}
-          compare={compareTrial} picked={schools} scope={comparison} onEvent={setTrialEvent}/>
-      </div>}
     </section>
     <div className="ec-frame ec-surface">
       <noscript>
-        <style>{".ec-app, .ec-picture, .ec-riley {display:none!important}"}</style>
-        <div className="ec-form"><p>Turn on JavaScript to filter and compare colleges. You can also browse the <a className="ec-source" href="https://nces.ed.gov/collegenavigator/">federal College Navigator</a>.</p></div>
+        <style>{".ec-app, .ec-picture {display:none!important}"}</style>
+        <div className="ec-form ec-static"><p>Turn on JavaScript to compare schools across divisions, or browse <a href="https://nces.ed.gov/collegenavigator/">College Navigator</a>.</p></div>
       </noscript>
       <div className="ec-app" ref={directory}>
         {index && <SavedList store={store} index={index} list={selection}
@@ -845,11 +801,11 @@ export default function Explorer() {
             showComparison()
           }} cleared={begin}/>}
         <div className="ec-form" ref={form} role="search" aria-label="Search colleges">
-          {!index && <div className={slow || studio || failed || attempt ? "ec-load" : "sr-only"}>
+          {!index && <div className={slow || failed || attempt ? "ec-load" : "sr-only"}>
             <div>
               <p role="status" aria-atomic="true">
                 {failed ? loadMessages[failed] : progress===100 ? "Checking school records…" :
-                  studio ? "Opening school records for Riley…" : "Opening the school list…"}
+                  "Opening the school list…"}
                 {!failed && milestone>0 && milestone<100 && <span className="sr-only"> {milestone}% received.</span>}
               </p>
               {!failed && <div role="progressbar" aria-label="School records received" aria-valuenow={progress}>
@@ -862,7 +818,7 @@ export default function Explorer() {
           <div className="ec-search">
             <label className="ec-input"><Search size={21} aria-hidden="true"/>
               <input type="search" ref={search} inputMode="search" maxLength={120} autoComplete="off" spellCheck={false}
-                value={filters.query} onChange={e => apply({query:e.target.value,campusId:undefined})} aria-label="College or city" placeholder="School, city or team" aria-describedby="ec-search-help"
+                value={filters.query} onChange={e => apply({query:e.target.value,campusId:undefined})} aria-label="College or city" placeholder="School, city or division" aria-describedby="ec-search-help"
                 onKeyDown={e=>{
                   if(e.key!=="Enter" || e.nativeEvent.isComposing || e.repeat) return
                   if(plans.length===1){ e.preventDefault(); choose(plans[0]) }
@@ -882,16 +838,11 @@ export default function Explorer() {
             </button>
           </div>
           <span className="sr-only" id="ec-search-help">{near.length ? "Press Enter to review spelling suggestions." :
-            "Type a college or city, or combine a team, season, state and field. Press Enter to accept a single suggested search."}</span>
-          {!hasSearch && <div className="ec-try">
-            <span>Try</span>
-            {["Women’s outdoor track in MA", "D3 men’s XC with CS"].map(example=>
-              <button type="button" key={example} onClick={()=>{ apply({query:example}); search.current?.focus({preventScroll:true}) }}>
-                {example} <ArrowUpRight size={15} aria-hidden="true"/>
-              </button>)}
-          </div>}
+            "Type a college, city or division, or combine a team, season, state and field. Press Enter to accept a single suggested search."}</span>
+          {(!proposing || proposal) && <DivisionPicker index={index} filters={panelFilters}
+            change={division => refine({division})}/>}
           {index && plans.length>0 && <SearchProposal index={index} options={options} choose={choose}/>}
-          {hasSearch && (!plans.length || extra.length>0) && <div className="ec-chips">
+          {hasSearch && !divisionOnly && (!plans.length || extra.length>0) && <div className="ec-chips">
             {extra.map(([name,reset],i) => <button type="button" key={String(name)} aria-label={"Remove filter " + name} onClick={e=>apply(reset,e.currentTarget,i)}>
               {name}<X size={15} aria-hidden="true"/>
             </button>)}
@@ -1009,14 +960,14 @@ export default function Explorer() {
               <button type="button" className="ec-fill ec-end" onClick={cancel}>Return to Explore</button>
             </>}
             {panel.type==="profile" && <Detail index={index} school={panel.school} initialChoice={panel.choice}
-              filters={panel.direct ? initial : (panel.fromTray || panel.fromCompare) && selection ? comparison : panel.trial ?? panelFilters}
+              filters={panel.direct ? initial : (panel.fromTray || panel.fromCompare) && selection ? comparison : panelFilters}
               comparisonHistory={panel.fromCompare && reading.view==="activity" ? {schools,season:reading.season,omitted:reading.omitted} : undefined}
               back={panel.fromCompare ? dismissProfile : undefined}
               picked={picked.includes(panel.school.id)} full={schools.length>=3}
               toggle={choice=>panel.fromTray ? remove(panel.school) : toggle(panel.school,choice)}/>}
             {panel.type==="swap" && selection && <SwapSchool index={index} school={panel.school} schools={schools}
               filters={comparison} saved={!!store.saved} cancel={cancel} replace={replace}/>}
-            {panel.type==="compare" && selection && <Compare selected={schools} index={index} trialEvent={studioState==="new" ? undefined : trialEvent}
+            {panel.type==="compare" && selection && <Compare selected={schools} index={index}
               filters={applied} remove={remove} returnId={panel.returnId}
               inspect={school=>inspect({type:"profile",school,fromCompare:true})}
               change={scope=>select({ ...scope, ids:picked })} store={store} reading={reading} read={read}/>}
@@ -1029,11 +980,11 @@ export default function Explorer() {
         <div>
           <p><strong>Track and cross country</strong> The <a href="https://ope.ed.gov/athletics/">Equity in Athletics</a> reports list participants in 2024–25. {entriesNote} Of the schools here, 1,582 reported some participation. Earlier years go back to 2016–17 where the same reporter, team and category match. Schools may report the sports together. Division labels reflect that reporting year. Conference entries come from the 2025 school survey. Check the team site for current affiliations, roster openings and recruiting times.</p>
           <p><strong>School and team labels</strong> Associations come from each institution’s 2024–25 report. Individual teams may compete in a different division. Team links are separate from participation counts. A track page can cover more than one season.</p>
-          <p><strong>Schools and fields</strong> The <a href="https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7">IPEDS</a> directory covers U.S. schools, territories and associated states. Field filters require 2024–25 first-major awards, with earlier years back to 2022–23 where available. A degree record can’t confirm that a program is still open.</p>
+          <p><strong>Schools and fields</strong> Explore 5,754 colleges and career schools. The <a href="https://nces.ed.gov/ipeds/use-the-data">IPEDS</a> directory covers U.S. schools, territories and associated states. Field filters require 2024–25 first-major awards, with earlier years back to 2022–23 where available. A degree record can’t confirm that a program is still open.</p>
           <p><strong>First year</strong> Fall 2024 admissions counts describe first-time, degree or certificate-seeking students. Score ranges describe enrolled students who submitted that test. Retention follows the adjusted full-time cohort from fall 2023 to fall 2024. We require counts from IPEDS and matching rates in College Scorecard, with at least 30 students in the relevant group. These figures can’t predict an athlete’s chances.</p>
           <p><strong>Size and cost</strong> The <a href="https://collegescorecard.ed.gov/data/">College Scorecard</a> gives fall 2024 degree or certificate-seeking undergraduate enrollment and 2024–25 annual net prices for first-time, full-time students with federal aid. Public figures use in-state or in-district rates. We show prices for groups of at least 10 students and calculate differences only for similar groups of 30 or more. A dash means the figure is unavailable.</p>
         </div>
-        <p>OneCommit’s app beta focuses on Division III track and cross country. This directory includes other divisions for independent research.</p>
+        <p>Explore D1, D2, D3, NAIA, NJCAA and other associations here. A school can appear in college search even if the app has no score or range for your event.</p>
       </aside>
     </div>
   </div>

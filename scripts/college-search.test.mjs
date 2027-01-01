@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { directoryLevels } from "../lib/directory-levels.ts"
 import { programNotice } from "../lib/current-programs.mjs"
 import { readFileSync } from "node:fs"
 import { createHash } from "node:crypto"
@@ -17,6 +18,14 @@ const search = (filters = {}) => results(index,{...initial, ...filters})
 const elm = index.schools.find(s => s.id === 144962)
 const north = index.schools.find(s => s.id === 147660)
 const field = "31.0505"
+test("the tour’s division links use exact counts from the default 2024–25 track and XC search", () => {
+  assert.deepEqual(directoryLevels.map(d => d.code), ["D1", "D2", "D3", "NAIA", "NJCAA"])
+  for (const { code, schools } of directoryLevels) {
+    const rows = search({ division: code })
+    assert.equal(rows.length, schools, code)
+    assert.ok(rows.every(row => row.division === code && teams(row).length), code)
+  }
+})
 test("the three-year degree claim needs a positive count for each actual academic year",()=>{
   const criteria={...initial,level:"b",field}
   assert.match(comparisonLine([elm,north],criteria),/bachelor’s degrees in this field all three years, 2022–23 to 2024–25/)

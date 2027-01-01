@@ -32,7 +32,7 @@ export default function EmailGuide() {
       related={relatedGuides("what-coach-replies-mean", "when-coaches-can-contact-you", "how-fast-do-you-need-to-be")}
       start={{
         title: "Writing to more than one school?",
-        body: "Riley drafts each first email from what you’ve told it about yourself. You read it, change it and decide if it goes.",
+        body: "With approved email access and your permission, Riley can help you write a first email using what you’ve shared. You read it, edit it and decide whether to send it.",
       }}
       analyticsSource="guide_email"
     >

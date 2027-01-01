@@ -2,7 +2,7 @@
 
 import { readFile } from "node:fs/promises"
 import { coachVariant } from "../lib/public-events.ts"
-import { verifyStoreLanding, storeActions, requireStoreActions } from "./store-landing.mjs"
+import { verifyStoreLanding, storeActions, requireConfiguredAbout, requireStoreActions } from "./store-landing.mjs"
 import { smokeOptions } from "./smoke-options.mjs"
 
 const { baseUrl, apexUrl, canonicalOrigin, skipApex, skipDownload, request } =
@@ -293,7 +293,7 @@ async function checkDownloadLinks() {
 
     const actions = storeActions(text, path)
     actionsByPage.set(path, actions)
-    for (const href of actions.values()) discovered.set(href, path)
+    for (const href of actions.values()) if (href !== "/download") discovered.set(href, path)
   }
 
   if (discovered.size === 0) {
@@ -301,18 +301,19 @@ async function checkDownloadLinks() {
       {
         path: "/",
         required: [
-          "request access",
+          "request an invite",
           "free during the beta",
-          "coach email access is limited",
+          "only approved accounts can email coaches through outlook",
+          "test accounts send only to a test inbox",
         ],
         forbidden: ["free app access", "beta app access", "start the recruiting workspace"],
       },
       {
         path: "/download",
         required: [
-          "request beta access",
+          "request an invite",
           "there’s no public download yet",
-          "we’re letting people in as we have room",
+          "a request doesn’t guarantee an invite",
         ],
         forbidden: [
           "get app access",
@@ -323,7 +324,7 @@ async function checkDownloadLinks() {
       {
         path: "/about",
         required: [
-          "request access",
+          "request an invite",
           "there’s no public download yet",
           "ask for an invite",
         ],
@@ -355,15 +356,17 @@ async function checkDownloadLinks() {
       }
     }
 
-    const homeNavLabel = anchorTextByFunnelSource(renderedPageMarkup.get("/") || "", "home_nav")
-    if (homeNavLabel !== "Request Access") {
-      fail("No-download home nav CTA has the wrong fallback label", {
-        path: "/",
-        source: "home_nav",
-        expected: "Request Access",
-        actual: homeNavLabel,
-        runbook: downloadRunbook,
-      })
+    for (const source of ["home_nav", "home_hero", "home_final_cta"]) {
+      const actual = anchorTextByFunnelSource(renderedPageMarkup.get("/") || "", source)
+      if (actual !== "Request an invite") {
+        fail("No-download homepage CTA has the wrong fallback label", {
+          path: "/",
+          source,
+          expected: "Request an invite",
+          actual,
+          runbook: downloadRunbook,
+        })
+      }
     }
 
     console.log("ok no-download fallback: CTAs request access and copy discloses invitation capacity")
@@ -374,14 +377,7 @@ async function checkDownloadLinks() {
     })
   }
 
-  const configuredAbout = renderedPages.get("/about") || ""
-  if (
-    !configuredAbout.includes("use the get the app action for the currently configured download path") ||
-    configuredAbout.includes("public app download links are not configured yet")
-  ) {
-    fail("About page does not reflect the configured download state", { path: "/about" })
-  }
-
+  requireConfiguredAbout(renderedPageMarkup.get("/about") || "")
   requireStoreActions(actionsByPage)
   for (const [href, path] of discovered) {
     try {
@@ -431,22 +427,49 @@ async function checkNoPublicWaitlistCopy() {
 }
 
 async function checkHonestMarketingClaims() {
+  const pilotRequirements = [
+    "search ncaa divisions i, ii and iii, naia and junior colleges",
+    "onescore availability varies by team and event",
+    "each athlete has their own account",
+    "on approved accounts, athletes can review a draft and approve each email from their own outlook",
+    "beta invites depend on capacity",
+    "need a parent or guardian’s permission to sign up",
+    'aria-label="back to athlete site"',
+    'href="#main-content"',
+    'id="main-content"',
+    'href="/#app"',
+  ]
   const checks = [
     {
       path: "/",
       required: [
-        "onescore",
-        "riley-guided setup",
-        "d3-focused",
+        'id="app"',
+        "data-recording",
+        "data-motion",
+        "sample profile · fictional schools",
+        ...["d1", "d2", "d3", "naia", "njcaa"].map(code => `href="/explore#division=${code}"`),
+        "schools reporting track or cross country in 2024–25",
+        "scores and ranges vary by team and event",
+        "outlook",
+        "only approved accounts can email coaches through outlook",
+        "you approve each email",
+        "test accounts send only to a test inbox",
+        'href="/riley"',
+        'href="/parents"',
+        'href="/how-it-works"',
         "coach_page_click",
         "audience_page_click",
         "free during the beta",
-        "helping an athlete?",
+        'href="/coaches"',
+        'href="/schools"',
+        'href="/athletic-programs"',
       ],
       // These used to forbid typed setup, which guarded a voice claim the app never
       // shipped. They now guard the reverse:
       // no voice, no results-site import, no timed brief, no paid plan before one is active.
       forbidden: [
+        "d3 track &amp; cross country",
+        "onescore covers division iii for now",
         "voice onboarding",
         "spoken intake",
         "answer out loud",
@@ -454,13 +477,18 @@ async function checkHonestMarketingClaims() {
         "8 min",
         "recruiting pass",
         "capacity-limited beta",
+        "data-film=",
+        "/film/",
       ],
     },
     {
       path: "/about",
       required: [
-        "built for athletes who have to make the first move",
-        "we say what we don’t know",
+        "why we built onecommit",
+        "you choose the schools",
+        "no score can promise admission, a roster spot or a reply",
+        "you approve each email",
+        'href="/#app"',
         "the beta has limited room",
         "outlook/microsoft 365 is currently the only inbox option offered in the beta app",
         "data-funnel-source=\"about_contact\"",
@@ -485,21 +513,13 @@ async function checkHonestMarketingClaims() {
     {
       path: "/coaches",
       required: [
-        // These pages have to name the scope rather than imply equal coverage
-        // across divisions, so the pin is the scope all three share.
-        "division iii",
-        "each athlete has their own account",
+        ...pilotRequirements,
         "mailto:admin@onecommit.us",
         "coach_interest_click",
         'data-campaign-attribution="coach_outreach_email"',
-        "on approved accounts",
         "no coach or administrator dashboard",
         "no roster monitoring or team reporting",
-        "need a parent or guardian’s permission to sign up",
         "a coach invitation does not replace that permission",
-        'aria-label="back to athlete site"',
-        'href="#main-content"',
-        'id="main-content"',
       ],
       forbidden: [
         "what coaches can use today",
@@ -513,34 +533,24 @@ async function checkHonestMarketingClaims() {
     {
       path: "/schools",
       required: [
-        "division iii",
-        "each athlete has their own account",
+        ...pilotRequirements,
         "mailto:admin@onecommit.us?subject=onecommit%20school%20pilot",
         "pilot_interest_click",
-        "on approved accounts",
         "no school administrator dashboard",
         "no roster import, surveillance, or reporting",
         "an adult pilot conversation does not replace that permission",
-        'aria-label="back to athlete site"',
-        'href="#main-content"',
-        'id="main-content"',
       ],
       forbidden: ["gmail", "free forever", "school dashboard available", "guaranteed outcomes"],
     },
     {
       path: "/athletic-programs",
       required: [
-        "division iii",
-        "each athlete has their own account",
+        ...pilotRequirements,
         "mailto:admin@onecommit.us?subject=onecommit%20athletic%20program%20pilot",
         "pilot_interest_click",
-        "on approved accounts",
         "no program dashboard or staff accounts",
         "no roster management or team analytics",
         "an adult pilot conversation does not replace that permission",
-        'aria-label="back to athlete site"',
-        'href="#main-content"',
-        'id="main-content"',
       ],
       forbidden: ["gmail", "free forever", "program dashboard available"],
     },
@@ -579,7 +589,7 @@ async function checkHonestMarketingClaims() {
     }
   }
 
-  console.log("ok marketing claims: adult-support pages preserve athlete ownership, D3 scope, capacity, inbox, and product boundaries")
+  console.log("ok marketing claims: adult-support pages preserve athlete ownership, college search and scoring limits, capacity, inbox, and product boundaries")
 }
 
 async function checkAudiencePageSemantics() {

@@ -98,7 +98,7 @@ export default function TimelineGuide() {
       related={relatedGuides("when-coaches-can-contact-you", "email-a-college-coach", "track-scholarships")}
       start={{
         title: "Know what to do this week",
-        body: "Riley keeps track of your schools and coach emails, and puts what needs you next at the top.",
+        body: "With coach email access and Outlook connected, Riley helps you track replies it can match to your schools. Keep checking Outlook too.",
       }}
       analyticsSource="guide_timeline"
     >

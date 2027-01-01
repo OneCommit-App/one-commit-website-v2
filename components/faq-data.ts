@@ -2,15 +2,15 @@
 export const faqData = [
   {
     q: "What is OneCommit and who is it for?",
-    a: "OneCommit helps high school athletes in track and field or cross country compare teams and draft emails to coaches. Approved accounts can also send those emails and keep track of replies. Enter your birthday before signing up. You must be 13 or older. At 13–17, you need a parent or guardian’s permission.",
+    a: "OneCommit helps high school track and field or cross country athletes compare college teams and save their favorites. With email access, Riley can help you draft a message. Only approved accounts can email coaches. Enter your birthday before signing up. You must be 13 or older. At 13–17, you need a parent or guardian’s permission. Some pilots are for athletes 18 and older.",
   },
   {
     q: "How does the school matching work?",
-    a: "OneScore compares your marks, academics and preferences with Division III programs. You’ll see Reach, Target or Foundation when there’s enough data. Comparing a cross-country 5K to track times gives an estimate. Estimates get no fit label. Some schools have too little data for a score. OneScore can’t predict coach interest or admission.",
+    a: "OneScore weighs your marks, academics and preferences for each school. You’ll see Reach, Target or Foundation when there’s enough data. Comparing a cross-country 5K to track times gives an estimate. Estimates get no fit label. Some schools have too little data for a score. OneScore can’t predict coach interest or admission.",
   },
   {
     q: "What is Riley?",
-    a: "Riley is OneCommit’s AI recruiting coach. The app asks for your AI consent. OpenAI, an outside company, gets your name, class, hometown, times, grades and test scores, and school picks. It also gets what you type to Riley, screenshots you ask Riley to read, and your emails with coaches in OneCommit. You can turn AI off in the app’s Settings. That turns Riley off, and in some versions it pauses the whole app. It doesn’t disconnect Outlook or undo an email you already approved.",
+    a: "Riley is OneCommit’s AI recruiting coach. The app asks for your AI consent before you can use the recruiting tools. OpenAI, an outside company, can receive your name, class, hometown, times, grades and test scores, and school picks. It can also receive what you type or say to Riley, screenshots you ask Riley to read, and your emails with coaches in OneCommit. In the optional adult voice pilot, ElevenLabs processes audio and profile details and creates a transcript. You can turn AI off in Settings. This pauses Riley and the recruiting tools until you agree to AI use again. It doesn’t disconnect Outlook or undo an email you already approved.",
   },
   {
     q: "Does Riley send emails without me?",
@@ -34,7 +34,7 @@ export const faqData = [
   },
   {
     q: "What if a school I want isn’t in the database?",
-    a: "OneScore covers Division III teams for now. Other schools may not show up in the app yet, or may show less detail. You can still look up most colleges in our free college search.",
+    a: "Try the free college search. It includes schools that don’t have a OneScore. Check the school’s athletics page for the latest roster and ask the coach about your event.",
   },
   {
     q: "Is my data private? Who sees my profile?",
@@ -46,7 +46,7 @@ export const faqData = [
   },
   {
     q: "What can OneCommit see in Outlook?",
-    a: "Microsoft asks for permission to read, change and send mail across your whole mailbox. OneCommit reads messages to find school conversations. It can save unrelated mail from a school’s email domain. It sends only emails you approve and doesn’t edit, move or delete mail.",
+    a: "Microsoft asks for permission to read, change and send mail across your whole mailbox. OneCommit reads messages to find school conversations. It may save unrelated mail if it matches a school conversation or a contact address. It sends only emails you approve. For replies, OneCommit can create and update a new draft in Outlook. The original message stays unchanged.",
   },
   {
     q: "How do I disconnect my inbox?",

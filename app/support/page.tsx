@@ -73,9 +73,14 @@ const supportSections = [
     heading: "Getting started",
     body: (
       <ol className={`list-decimal space-y-3 pl-5 ${bodyClass}`}>
-        <li>After an invitation, enter your birthday and review the Terms and Privacy Policy before signing up. You must be 13 or older. At 13–17, get a parent or guardian’s permission first.</li>
-        <li>Read the app’s AI consent question before you answer it. Then check the times, grades and college preferences in your profile.</li>
-        <li>For new connections, Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.</li>
+        <li>Enter your birthday and review the Terms and Privacy Policy before signing up. You must be 13 or older. At 13–17, get a parent or guardian’s permission first. Some pilots are for athletes 18 and older.</li>
+        <li>The app asks for your AI consent before you can use the recruiting tools. Check the marks, grades and college preferences in your profile.</li>
+        <li>
+          You can connect Outlook if you have coach email access or an eligible test account. On a test account, mail goes to a test inbox. For new connections,
+          Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.
+          Microsoft’s permissions cover your whole mailbox.{" "}
+          <Link href="/parents#outlook-access" className={inlineLinkClass}>Check what OneCommit can read and save</Link> before connecting.
+        </li>
         <li>Read each draft and check who it’s going to. We turn on sending one account at a time. If the status is unclear, check your Outlook Sent folder before trying again.</li>
         <li>Use in-app help or email support if access, profile, or inbox setup gets stuck.</li>
       </ol>

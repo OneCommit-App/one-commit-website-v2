@@ -55,7 +55,7 @@ export default async function EventPage({ params }: EventPageProps) {
       related={relatedGuides("email-a-college-coach", "how-fast-do-you-need-to-be", "what-coach-replies-mean")}
       start={{
         title: "See which teams fit your marks",
-        body: "OneCommit compares your marks, grades and preferences with Division III programs and tells you why each one is on your list.",
+        body: "Tell Riley your event, best mark and what you want in a team. Check how your mark compares where team results are available.",
       }}
       analyticsSource={`guide_event_${event.slug.replace(/-/g, "_")}`}
     >

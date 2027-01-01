@@ -65,7 +65,7 @@ export default function ScholarshipGuide() {
       related={relatedGuides("recruiting-timeline", "how-fast-do-you-need-to-be", "email-a-college-coach")}
       start={{
         title: "Start with schools that fit",
-        body: "OneCommit compares your marks, grades and preferences with Division III programs, where the money comes from merit and need.",
+        body: "Ask each school what you’d pay after grants and scholarships. Compare those estimates alongside your team preferences.",
       }}
       analyticsSource="guide_scholarships"
     >

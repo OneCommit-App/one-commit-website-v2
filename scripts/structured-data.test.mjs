@@ -40,6 +40,16 @@ test("one linked organization and MobileApplication with centralized beta terms"
   assert.equal("downloadUrl" in mobileApplication, false)
 })
 
+test("public summaries distinguish saving schools from drafting and coach email", () => {
+  const layout = readFileSync(new URL("app/layout.tsx", root), "utf8")
+  for (const text of [layout, mobileApplication.description, faqData[0].a]) {
+    assert.match(text, /save (your|their) (list|favorites)/i)
+    assert.match(text, /Only approved accounts can email coaches/)
+    assert.doesNotMatch(text, /compare teams and draft emails|compare Division III teams and review draft emails/i)
+  }
+  assert.match(faqData[0].a, /With email access, Riley can help/)
+})
+
 test("FAQ exactly matches the existing visible source", () => {
   assert.equal(homeFaq.length, 5)
   assert.ok(homeFaq.every(Boolean), "every home question must exist in faqData")

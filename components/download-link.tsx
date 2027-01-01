@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation"
 import { track } from "@vercel/analytics"
 import { publicDestination } from "@/lib/public-events"
 import {
+  downloadAction,
+  downloadOptions,
   externalLinkProps,
   hasConfiguredDownloadUrl,
   primaryDownloadUrl,
@@ -18,15 +20,20 @@ type DownloadLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
 }
 
 export default function DownloadLink({
-  href = primaryDownloadUrl,
-  fallbackLabel = "Request Beta Access",
+  href: explicitHref,
+  fallbackLabel = "Request an invite",
   analyticsSource = "download_link",
   children,
   onClick,
   ...props
 }: DownloadLinkProps) {
   const pathname = usePathname()
-  const isDefaultFallback = !hasConfiguredDownloadUrl && href === primaryDownloadUrl
+  const { href, chooser, isDefaultFallback } = downloadAction({
+    pathname,
+    primary: primaryDownloadUrl,
+    alternate: Boolean(downloadOptions.alternate),
+    explicitHref,
+  })
 
   function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
     onClick?.(event)
@@ -35,7 +42,7 @@ export default function DownloadLink({
     try {
       track("download_click", {
         source: analyticsSource,
-        destination: isDefaultFallback ? "download_fallback" : publicDestination(href),
+        destination: isDefaultFallback ? "download_fallback" : publicDestination(chooser ? "/download" : href),
         configured: hasConfiguredDownloadUrl ? "true" : "false",
       })
     } catch {
@@ -56,6 +63,7 @@ export default function DownloadLink({
       onClick={handleClick}
       data-funnel-event="download_click"
       data-funnel-source={analyticsSource}
+      data-platform-choice={chooser ? "true" : undefined}
       {...externalLinkProps(href)}
       {...props}
     >

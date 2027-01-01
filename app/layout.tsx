@@ -8,7 +8,7 @@ import "./globals.css"
 
 const isVercelDeploy = process.env.VERCEL === "1"
 const rileyLine =
-  "Riley, our AI recruiting coach, compares Division III teams with your marks and drafts emails to coaches. You approve every email. Coach email is for approved accounts."
+  "Tell Riley, your AI recruiting coach, what you run. Compare college teams and save your list. Only approved accounts can email coaches. You approve each email."
 const appAccessDescription = hasConfiguredDownloadUrl
   ? `Download OneCommit. ${rileyLine}`
   : `Request OneCommit beta access. ${rileyLine}`
@@ -16,7 +16,7 @@ const appAccessDescription = hasConfiguredDownloadUrl
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.onecommit.us"),
   title: {
-    default: "OneCommit | Track & Field Recruiting Help",
+    default: "OneCommit | College Track & Cross Country Recruiting",
     template: "%s | OneCommit",
   },
   description: appAccessDescription,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "OneCommit | Track & Field Recruiting Help",
+    title: "OneCommit | College Track & Cross Country Recruiting",
     description: appAccessDescription,
     url: "https://www.onecommit.us",
     siteName: "OneCommit",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "OneCommit | Track & Field Recruiting Help",
+    title: "OneCommit | College Track & Cross Country Recruiting",
     description: appAccessDescription,
     images: [{ url: sharedOgImage.url, alt: sharedOgImage.alt }],
   },

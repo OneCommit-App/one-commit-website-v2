@@ -10,7 +10,7 @@ export default function PricingSection() {
         <div>
           <h2 id="pricing-heading" className={h2}>Free during the beta.</h2>
           <p className={lede + " mt-5 max-w-lg"}>
-            Explore D3-focused OneScore matches and build your school list with Riley-guided setup.
+            Tell Riley what matters to you. Compare your marks and build a college list.
           </p>
         </div>
         <div className="max-w-xl">

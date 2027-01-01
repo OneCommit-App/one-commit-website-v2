@@ -11,8 +11,8 @@ export const sources = {
   ncaaGuide: {
     id: "ncaa-guide",
     label: "NCAA, 2026-27 Guide for the College-Bound Student-Athlete",
-    url: "https://fs.ncaa.org/Docs/eligibility_center/Student_Resources/CBSA.pdf",
-    checked,
+    url: "https://s3.amazonaws.com/fs.ncaa.org/Docs/eligibility_center/Student_Resources/CBSA.pdf",
+    checked: checkedAgain,
   },
   d1Calendar: {
     id: "d1-calendar",
@@ -46,8 +46,8 @@ export const sources = {
   },
   d1Rosters: {
     id: "d1-rosters",
-    label: "NCAA Division I House settlement rules, roster limits by sport (Bylaw 17.2, adopted June 2025)",
-    url: "https://web3.ncaa.org/lsdbi/search/proposalView?id=108635",
+    label: "NCAA, 2026–27 Division I Manual, Bylaw 17.2 (roster limits by sport, PDF listing)",
+    url: "https://ncaapublications.com/products/2026-27-ncaa-division-i-manual-pdf",
     checked: checkedAgain,
   },
   d2Guide: {
@@ -73,6 +73,12 @@ export const sources = {
     label: "NCAA, Division II athletics scholarships",
     url: "https://www.ncaa.org/division-ii/governance/membership-and-institutional-resources/athletics-scholarships/",
     checked,
+  },
+  d3Participation: {
+    id: "d3-participation",
+    label: "NCAA, 2026–27 Division III Manual, Bylaws 14.2.4.1 and 14.2.4.2 (seasons of participation)",
+    url: "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/jcusports.com/documents/2026/9/22/2026-27_NCAA_Division_III_Manual.pdf#page=83",
+    checked: checkedAgain,
   },
   d3Workbook: {
     id: "d3-workbook",
