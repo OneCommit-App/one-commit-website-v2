@@ -562,7 +562,13 @@
   text-decoration-thickness: 2px;
 }
 #onecommit-home [data-home-nav] img { flex-shrink: 0; }
-.oc-detail summary { scroll-margin-top: 94px; }
+/* A shared link targets the details element. Browsers can align it again
+   after the reader has focused its summary. Keep both below the fixed bar. */
+.oc-detail, .oc-detail summary { scroll-margin-top: 94px; }
+@media (max-width: 819px) and (min-height: 680px) {
+  /* On taller phones the invitation starts with the instructions above it. */
+  #read-access[open] { scroll-margin-top: 12rem; }
+}
 .oc-detail:not([open]) .oc-answer { visibility: hidden; }
 .oc-answer p { text-wrap: pretty; }
 .oc-answer p + p { margin-top: 12px; }

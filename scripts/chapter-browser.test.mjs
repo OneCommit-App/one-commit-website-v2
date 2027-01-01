@@ -184,6 +184,25 @@ if (preview) {
       })
     })
 
+    for (const topic of ["matching", "how-it-works", "access"]) {
+      await test("a direct phone link keeps the " + topic + " heading below the header after native alignment", async () => {
+        await fixture({ mobile: true, reduce: true, hash: "#read-" + topic }, async page => {
+          const note = await reading(page, topic)
+          // A browser can finish scrolling to the fragment after the reader
+          // has positioned the summary. The ID belongs to the details element.
+          await note.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }))
+          await afterLayout(page)
+          await visibleQuestion(note.locator("summary"))
+          assert(await note.locator(".oc-answer").isVisible())
+          if (topic === "access") {
+            const heading = page.locator("#questions h3")
+            assert(await heading.evaluate(el => el.getBoundingClientRect().top >=
+              document.querySelector("[data-nav-bar]").getBoundingClientRect().bottom))
+          }
+        })
+      })
+    }
+
     await test("a direct matching link stays on its chapter, and the brand returns to the first scene", async () => {
       await fixture({ hash: "#read-matching" }, async page => {
         const question = (await reading(page, "matching")).locator("summary")

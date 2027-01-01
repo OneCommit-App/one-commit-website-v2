@@ -51,3 +51,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 23:47 ET | Codex | CLAIM | lane: keep the matching guide grounded in the app tour | files: tour, score guide and SSR assertions | evidence: school examples should show how to check the source | risks/next: verify phone flow and on-screen ranges
 2026-12-31 23:47 ET | Codex | DONE | lane: explain where the estimate comes from | files: tour, score guide and SSR assertions | evidence: 335 unit tests, build, SSR and Safari source step passed locally | risks/next: verify release checks and live website
+
+2027-01-01 00:05 ET | Codex | CLAIM | lane: keep linked tour titles below the fixed navigation | files: homepage CSS and chapter browser test | evidence: WebKit fragment alignment can hide a heading when a shared link loads | risks/next: reproduce with reduced motion and verify native fragment positioning
+2027-01-01 00:06 ET | Codex | DONE | lane: keep tour headings below the navigation | files: app/race.css and scripts/chapter-browser.test.mjs | evidence: all three cases failed before and passed after in each browser, then eight cold link checks passed | risks/next: repeat on the production domain after checks
