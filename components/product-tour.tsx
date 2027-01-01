@@ -89,12 +89,12 @@ const scenes: Scene[] = [
   {
     id: "picks", label: "Riley’s picks", speaker: "Riley", frame: "left", focus: 0.42,
     title: <>I found <span>five schools.</span></>,
-    copy: <><mark>Juniper Ferry</mark> offers biology.</>,
-    description: "The app reveals five schools, then shows a reason for each of the first three picks. Cedarveil fits your 800m, Juniper Ferry offers biology and Windrove is in the Midwest.",
+    copy: <><mark>Juniper Ferry</mark> made the list for biology.</>,
+    description: "The app reveals five schools, then shows a reason for each of the first three picks. The cards pair Cedarveil with your 800m, Juniper Ferry with biology and Windrove with the Midwest.",
     more: {
       key: "matching", label: "How we match", question: <>Why <em>Juniper Ferry?</em></>,
       body: <>
-        <p>They offer biology. Your 800m also fits their estimated first-year range.</p>
+        <p>Riley picked it for biology. Your 800m fits the estimated first-year range, too.</p>
         <Range school="Juniper Ferry" />
       </>,
       href: "/how-it-works#comparisons", next: "how-it-works", action: "Try 1:55",
@@ -144,7 +144,7 @@ const scenes: Scene[] = [
     more: {
       key: "comparison", label: "How does OneScore work?", question: <>What does <em>81</em> mean?</>,
       body: <>
-        <p>Cedarveil is in your region. Your 800m is in range and your 3.8 GPA is close to their estimated average of 3.77.</p>
+        <p>On the Cedarveil card, your 800m is in range. Your 3.8 GPA is close to the 3.77 estimate, and Illinois fits your Midwest search.</p>
         <p className="oc-note">OneScore estimates fit. It can’t tell you if you’ll get in or make the team.</p>
       </>,
       href: "/how-it-works#onescore", action: "Full matching guide",
@@ -153,7 +153,7 @@ const scenes: Scene[] = [
   {
     id: "fit", label: "Check the estimate", speaker: "You", frame: "left", focus: 0.66,
     title: <>Where did that <span>range come from?</span></>,
-    copy: <>The <mark>1:55–2:11</mark> estimate comes from Cedarveil’s 2026 outdoor results.</>,
+    copy: <>In the app, tap <mark>1:55–2:11</mark> to see the season and source.</>,
     description: "Check your outdoor 800m time and GPA, then open the estimated 1:55 to 2:11 range to see its season and source.",
     more: {
       key: "coach", label: "What should I ask the coach?", question: <>Ask about <em>training.</em></>,

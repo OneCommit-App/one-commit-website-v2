@@ -27,11 +27,11 @@ const factors = [
   },
   {
     name: "3.8 GPA",
-    detail: "Cedarveil’s estimated average is 3.77.",
+    detail: "You’re just above the 3.77 estimate on the school card.",
   },
   {
     name: "Midwest",
-    detail: "You chose the Midwest. Cedarveil is in Naperville, Illinois.",
+    detail: "The card shows Naperville, Illinois, in the region you chose.",
   },
 ]
 
@@ -85,7 +85,7 @@ export default function HowItWorksPage() {
 
           <figure className={styles.example}>
             <figcaption>
-              <strong>Your fit at Cedarveil</strong>
+              <strong>Cedarveil in the app tour</strong>
               <span>Division&nbsp;III · Outdoor 800m</span>
             </figcaption>
             <p className={styles.estimate} data-score-mark="">
@@ -129,7 +129,7 @@ export default function HowItWorksPage() {
             <p className={styles.kicker}>Outdoor 800m</p>
             <h2 id="comparison-title">What changes in <span>one second?</span></h2>
             <p className={styles.lede}>
-              At 1:55, you’d reach Foxmere’s estimated 1:48–1:55 range. Your saved time stays at 1:56.
+              Try 1:55 and Foxmere moves into range on your list. Your saved time stays at 1:56.
             </p>
             <RangeChange />
             <p className={styles.note}>

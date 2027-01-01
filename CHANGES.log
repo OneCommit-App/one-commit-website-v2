@@ -48,3 +48,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 23:40 ET | Codex | CLAIM | lane: invitation and playback polish | files: website tour, audience pages, video exports and tests | evidence: shorter tour and access copy reviewed in Safari | risks/next: check public build and both access modes
 2026-12-31 23:40 ET | Codex | DONE | lane: invitation and playback polish | files: nine chapter tour, three updated recording pairs, supporting pages and tests | evidence: integrated build and 335 unit checks passed, all 18 published assets matched reviewed exports, iPhone Safari navigation checked locally | risks/next: hosted release gates and production verification
+
+2026-12-31 23:47 ET | Codex | CLAIM | lane: keep the matching guide grounded in the app tour | files: tour, score guide and SSR assertions | evidence: school examples should show how to check the source | risks/next: verify phone flow and on-screen ranges
+2026-12-31 23:47 ET | Codex | DONE | lane: explain where the estimate comes from | files: tour, score guide and SSR assertions | evidence: 335 unit tests, build, SSR and Safari source step passed locally | risks/next: verify release checks and live website

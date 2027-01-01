@@ -171,7 +171,9 @@ try {
   assert.match(asides[0][0], /Type instead/);
   assert.match(asides[0][0], /D1, D2, D3, NAIA or JUCO/);
   assert.match(asides[2][0], /Why <em>Juniper Ferry\?<\/em>/);
-  assert.match(asides[2][0], /biology.*800m.*estimated first-year range/);
+  assert.match(asides[2][0], /Riley picked it for biology.*800m.*estimated first-year range/);
+  assert.match(textContent(tour), /In the app, tap 1:55–2:11 to see the season and source/);
+  assert.doesNotMatch(tour, /offers? biology|comes from Cedarveil’s \d{4} outdoor results/);
   assert.match(asides[2][0], /href="\/how-it-works#comparisons"[^>]*data-read="how-it-works"/);
   assert.match(asides[3][0], /href="\/explore"/);
   assert.doesNotMatch(first, /D3 track|Division III teams/i);
