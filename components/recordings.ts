@@ -146,6 +146,7 @@ export function attachTour(root: HTMLElement): () => void {
   let active = -1
   let pinned = false
   let inStory = true
+  let landing = 0
   let start = 0
   let stride = 1
   let animations: Animation[] = []
@@ -236,6 +237,7 @@ export function attachTour(root: HTMLElement): () => void {
     shots.forEach((shot, i) => {
       const hidden = stacked && i !== next
       shot.toggleAttribute('inert', hidden)
+      shot.toggleAttribute('data-adjacent', pinned && Math.abs(i - next) === 1)
       if (hidden && !shot.hasAttribute('data-inactive')) shot.dataset.inactive = 'true'
       if (!hidden) delete shot.dataset.inactive
     })
@@ -253,10 +255,16 @@ export function attachTour(root: HTMLElement): () => void {
     runner?.paint()
   }
 
+  function releaseLanding() {
+    if (landing) cancelAnimationFrame(landing)
+    landing = 0
+  }
+
   function measure() {
     if (frame) cancelAnimationFrame(frame)
     frame = 0
     if (pinned) {
+      if (landing) return
       const offset = (window.scrollY - start) / stride
       inStory = offset < limit + .6
       const position = clamp(offset)
@@ -298,6 +306,7 @@ export function attachTour(root: HTMLElement): () => void {
   const positionOf = (chapter: HTMLElement) => pinned ? start + stride * Number(chapter.dataset.chapter) : undefined
   function jump(i: number) {
     if (!pinned || i < 0 || i > limit) return
+    releaseLanding()
     window.scrollTo({ top: start + i * stride, behavior: 'instant' })
     measure()
   }
@@ -343,6 +352,7 @@ export function attachTour(root: HTMLElement): () => void {
     }
     const switched = wasPinned !== pinned || (pinned && Math.abs(oldStride - stride) > .5)
     if (switched || changed) {
+      releaseLanding()
       cancelSwipe()
       resetPull()
       active = -1
@@ -393,8 +403,26 @@ export function attachTour(root: HTMLElement): () => void {
   before?.addEventListener('click', previous)
   after?.addEventListener('click', next)
   runner = root.hasAttribute('data-sequence')
-    ? followRunner(root, chapters, shots, wide, { positionOf, disclose, jump, sync: measure }) : undefined
+    ? followRunner(root, chapters, shots, wide, { positionOf, disclose, jump, releaseLanding, sync: measure }) : undefined
+  // Safari may deliver scroll offsets from the original document after
+  // the shared link has aligned in the sticky layout. Keep that first
+  // selection through two matching paints. Any input releases it at once.
+  if (pinned && location.hash && chapters[active]?.contains(document.getElementById(location.hash.slice(1)))) {
+    const target = start + active * stride
+    let aligned = 0
+    let remaining = 8
+    function confirm() {
+      aligned = Math.abs(scrollY - target) < 2 ? aligned + 1 : 0
+      if (aligned < 2 && --remaining) landing = requestAnimationFrame(confirm)
+      else {
+        landing = 0
+        measure()
+      }
+    }
+    landing = requestAnimationFrame(confirm)
+  }
   return () => {
+    releaseLanding()
     runner?.leave()
     dispose()
     observer?.disconnect()
@@ -419,12 +447,14 @@ export function attachTour(root: HTMLElement): () => void {
     chapters.forEach(chapter => chapter.removeAttribute('inert'))
     shots.forEach(shot => {
       shot.removeAttribute('inert')
+      delete shot.dataset.adjacent
       delete shot.dataset.inactive
     })
   }
 }
 
 type Stage = {
+  releaseLanding: () => void
   jump: (i: number) => void
   positionOf: (chapter: HTMLElement) => number | undefined
   disclose: () => void
@@ -582,6 +612,7 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     paint()
   }
   function user(event: Event) {
+    stage.releaseLanding()
     const control = event.target instanceof Element && event.target.closest('[data-motion]')
     if (control && (event.type === 'pointerdown' || event.type === 'touchstart' ||
       (event instanceof KeyboardEvent && [' ', 'Enter'].includes(event.key)))) return
@@ -609,7 +640,10 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     if (event.target.open) stop()
     paint()
   }
-  const reader = attachChapterReader(root, stop, stage)
+  const reader = attachChapterReader(root, () => {
+    stage.releaseLanding()
+    stop()
+  }, stage)
   function onScroll() {
     if (!pinned()) paint()
   }

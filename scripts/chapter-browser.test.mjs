@@ -74,7 +74,7 @@ if (preview) {
   assert(!url.username && !url.password)
   const browser = await openBrowser()
 
-  async function fixture({ hash = "", mobile = false, reduce = false, noScript = false }, verify) {
+  async function fixture({ hash = "", mobile = false, reduce = false, noScript = false, init }, verify) {
     const context = await browser.newContext({
       viewport: mobile ? { width: 402, height: 874 } : { width: 1440, height: 900 },
       reducedMotion: reduce ? "reduce" : "no-preference",
@@ -85,6 +85,7 @@ if (preview) {
     const clips = new Set()
     try {
       await limitToPreview(context, url.origin, faults)
+      if (init) await context.addInitScript(init)
       const page = await context.newPage()
       page.setDefaultTimeout(8500)
       page.on("pageerror", error => faults.push(error.message))
@@ -226,6 +227,40 @@ if (preview) {
     // A real tap still has to reach the visible, stable and enabled target.
     const inPlace = { scroll: "none" }
 
+    await test("an old native fragment offset cannot close a shared phone answer on first paint", async () => {
+      function replayFragment() {
+        // iOS can deliver the old, unpinned fragment position after the
+        // stage has already aligned and focused the shared answer.
+        window.addEventListener("focusin", event => {
+          if (!event.target.closest("#read-how-it-works")) return
+          const correct = scrollY
+          requestAnimationFrame(() => {
+            scrollTo({ top: 0, behavior: "instant" })
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              window.sawOldOffset = scrollY < 4
+              window.sceneAtOldOffset = document.querySelector("#app").dataset.scene
+              window.answerAtOldOffset = document.querySelector("details[open]")?.id
+              scrollTo({ top: correct, behavior: "instant" })
+              window.restoredOffset = true
+            }))
+          })
+        }, { once: true })
+      }
+      await fixture({ mobile: true, hash: "#read-how-it-works", init: replayFragment }, async page => {
+        await page.waitForFunction(() => window.restoredOffset)
+        assert(await page.evaluate(() => window.sawOldOffset))
+        assert.equal(await page.evaluate(() => window.sceneAtOldOffset), "pace")
+        assert.equal(await page.evaluate(() => window.answerAtOldOffset), "read-how-it-works")
+        await afterLayout(page)
+        assert.equal(new URL(page.url()).hash, "#read-how-it-works")
+        await reading(page, "how-it-works")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "pace")
+        await page.locator("[data-next]").tap(inPlace)
+        await page.locator('#app[data-scene="journey"]').waitFor()
+        assert.equal(await page.locator("details[open]").count(), 0)
+      })
+    })
+
     await test("a shared phone answer keeps the screen underneath it and closes on its own scene", async () => {
       await fixture({ mobile: true, hash: "#read-matching" }, async page => {
         const note = await reading(page, "matching")
@@ -299,6 +334,26 @@ if (preview) {
           assert(Math.abs(await page.evaluate(() => scrollY) - y) < 2)
           await visibleQuestion(opener)
         }
+      })
+    })
+
+    await test("a link tapped during a scroll opens the requested answer before the next frame", async () => {
+      await fixture({ mobile: true, hash: "#read-how-it-works" }, async page => {
+        const note = await reading(page, "how-it-works")
+        // Scrolling can reach the next stop while the previous controls
+        // are still painted. Deliver both events before the next frame.
+        await note.locator('[data-read="comparison"]').evaluate(link => {
+          document.querySelector('[data-stop="shortlist"]').scrollIntoView({ block: "start", behavior: "instant" })
+          link.click()
+        })
+        await afterLayout(page)
+        assert.equal(new URL(page.url()).hash, "#read-comparison")
+        await reading(page, "comparison")
+        assert.equal(await page.locator("#app").getAttribute("data-scene"), "journey")
+        await page.keyboard.press("Escape")
+        await page.waitForURL("**/#journey")
+        await afterLayout(page)
+        await visibleQuestion(page.locator("#journey summary"))
       })
     })
 

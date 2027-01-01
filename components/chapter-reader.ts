@@ -154,7 +154,8 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
   // A swipe past an expanded chapter returns to the main story. Retire
   // that answer's history marker so opening a later one returns here.
   function visit(chapter: HTMLElement) {
-    if (!active?.open || frame || restoring || popping) return
+    // Measuring an arriving answer can still report the last scroll stop.
+    if (!active?.open || active.hasAttribute("data-arriving") || frame || restoring || popping) return
     const previousChapter = section(active)
     if (!previousChapter || previousChapter === chapter) return
     if (entry && entry === location.hash) writeHistory("replaceState", "#" + chapter.id)
@@ -181,11 +182,11 @@ export function attachChapterReader(tour: HTMLElement, stopFollowing: () => void
       if (destroyed || action !== turn) return
       frame = 0
       note.open = true
-      delete note.dataset.arriving
       delete tour.dataset.travelling
       if (section(note)) stage.disclose()
       move(target(note))
       stage.sync()
+      delete note.dataset.arriving
       heading(note).focus({ preventScroll: true })
     }
     const start = scrollY

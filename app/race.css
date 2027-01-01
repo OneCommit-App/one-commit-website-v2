@@ -920,6 +920,9 @@
     --phone-space: calc(100svh - var(--shelf));
     --rail: max(10px, (100vw - 495px) / 2);
   }
+  /* Let the stage animate the transition. Native smooth fragment
+     scrolling would keep moving through the earlier, stacked layout. */
+  html:has(#app[data-sequence] :target) { scroll-behavior: auto; }
   #app[data-pinned] {
     display: grid;
     grid-template-columns: minmax(0,1fr);
@@ -960,17 +963,27 @@
     overflow: clip;
     --run-glow: 50%;
   }
-  #app[data-pinned] .oc-field::after {
+  /* Paint the same track behind the opening phone before hydration.
+     The no-script layout still scrolls through ordinary chapters. */
+  #app:not([data-enhanced]) .oc-field {
+    display: block;
+    position: absolute;
+    top: calc(var(--shelf) - 42px);
+    height: calc(var(--phone-space) + 42px);
+  }
+  #app:not([data-enhanced]) .oc-field :is(.oc-map,.oc-lanes),
+  #app:not([data-enhanced]) [data-clip="found"]::before { display: none; }
+  #app:is([data-pinned],:not([data-enhanced])) .oc-field::after {
     content: "";
     position: absolute;
     inset: 0 0 auto;
     height: 22%;
     background: linear-gradient(var(--page), transparent);
   }
-  #app[data-pinned] .oc-field::before {
+  #app:is([data-pinned],:not([data-enhanced])) .oc-field::before {
     background: radial-gradient(ellipse 74% 72% at 50% 61%, var(--field), transparent 100%);
   }
-  #app[data-pinned] .oc-photo {
+  #app:is([data-pinned],:not([data-enhanced])) .oc-photo {
     background-image: url("/riley/track-bend-mobile.webp");
     mask-image: linear-gradient(transparent, #000 36%, #000);
     inset: 0;
@@ -988,6 +1001,9 @@
   #app[data-pinned]:is([data-scene="found"],[data-scene="goals"],[data-scene="picks"],[data-scene="shortlist"],[data-scene="journey"]) .oc-lanes { opacity: 0; }
   #app[data-pinned] :is(.oc-chaser,.oc-runner) { display: none; }
   #app[data-pinned] .oc-shot::before { display: none; }
+  /* Keep both swipe directions warm. More distant phones would otherwise
+     overlap this viewport and defeat the browser's lazy poster loading. */
+  #app[data-pinned] .oc-shot[data-inactive]:not([data-adjacent]) .oc-phone { display: none; }
   #app[data-pinned] .oc-stage :is(.oc-chapter,.oc-shot) {
     position: relative;
     grid-column: 1;

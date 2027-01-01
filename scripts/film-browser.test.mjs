@@ -70,6 +70,8 @@ async function pinnedScene(page, index) {
     return {
       chapters: chapters.map(ch => [ch.id, ch.hasAttribute("data-current"), ch.inert]),
       screens: shots.map(s => [s.dataset.clip, s.dataset.shot, s.inert]),
+      laidOut: [...root.querySelectorAll("[data-shot]")].filter(s => s.querySelector(".oc-phone").offsetWidth)
+        .map(s => s.dataset.clip),
       caption: shots[0]?.querySelector("figcaption").textContent,
       count: root.querySelector("[data-number]").textContent,
       nav: nav.bottom, copy, phone, controls,
@@ -77,6 +79,7 @@ async function pinnedScene(page, index) {
   })
   assert.deepEqual(state.chapters, [[id, true, false]])
   assert.deepEqual(state.screens, [[id, String(index), false]])
+  assert.deepEqual(state.laidOut, steps.slice(Math.max(0, index - 1), index + 2))
   assert.equal(state.count, String(index + 1).padStart(2, "0"))
   assert.match(state.caption, [/1600m/, /Talk to Riley/, /Tap Team/, /3\.8 GPA/, /Juniper Ferry/, /freshman ranges/, /reset/, /Journey/, /season and source/][index])
   const { width, height } = page.viewportSize()
