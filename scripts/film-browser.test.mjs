@@ -277,6 +277,30 @@ if (source) {
       }
     })
 
+    await test("incoming controls take keyboard focus on the first frame of both desktop tours", async () => {
+      for (const story of [false, true]) {
+        await fixture(1366, 820, "normal", async page => {
+          await playing(page, 0, story)
+          await active(page, 0).focus()
+          await page.locator('[data-shot="1"]').evaluate(shot => {
+            const observer = new MutationObserver(() => {
+              if (shot.hasAttribute("data-inactive")) return
+              observer.disconnect()
+              const button = shot.querySelector("button[data-motion]")
+              window.firstControl = { focused: button === document.activeElement, visible: getComputedStyle(button).visibility }
+            })
+            observer.observe(shot, { attributes: true, attributeFilter: ["data-inactive"] })
+          })
+          await jump(page, 1)
+          await playing(page, 1, story)
+          assert.deepEqual(await page.evaluate(() => window.firstControl),
+            { focused: true, visible: "visible" }, story ? "Meet Riley" : "Homepage")
+          await page.keyboard.press("Enter")
+          await playing(page, -1, story)
+        }, story)
+      }
+    })
+
     await test("rapid jumps, keyboard focus and pause state survive crossing the sticky breakpoint", async () => {
       await fixture(1366, 820, "normal", async page => {
         await playing(page, 0)

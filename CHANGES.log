@@ -39,3 +39,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 23:09 ET | Codex | CLAIM | lane: verify the Riley speaking cue in Chrome | files: scripts/riley-motion.test.mjs | evidence: reproduced early samples during SVG transitions | risks/next: verify the wave and words in the same frame
 2026-12-31 23:10 ET | Codex | DONE | lane: synchronize the Riley playback check | files: scripts/riley-motion.test.mjs | evidence: 3 runs each in Chrome and WebKit passed at both widths, including pause, loop, reduced motion and unavailable video | risks/next: run hosted release checks
+
+2026-12-31 23:17 ET | Codex | CLAIM | lane: desktop keyboard navigation between recordings | files: homepage and Riley CSS, film browser tests | evidence: reproduced loss of focus while visibility transitioned | risks/next: verify focus, pause and the outgoing fade on both tours
+2026-12-31 23:19 ET | Codex | DONE | lane: keyboard focus and mobile range labels | files: both recording styles and browser checks | evidence: new focus check fails before the fix and passes in Chrome and WebKit, verified visible endpoints in iPhone 16 Pro Safari simulator | risks/next: rerun hosted release gates

@@ -205,7 +205,8 @@
 .riley-after details[open] { padding-bottom: 1em; }
 @media (prefers-reduced-motion: no-preference) {
   .riley-bend { transition: opacity .65s; }
-  #riley-story[data-settled] figure { transition: opacity .3s, visibility .3s; }
+  #riley-story[data-settled] figure { transition: opacity .3s; }
+  #riley-story[data-settled] figure:where([data-inactive]) { transition: opacity .3s, visibility 0s linear .3s; }
   /* The brighter bars and the emphasis follow the same media position.
      Rest on the complete quote while the poster or another clip is shown. */
   .riley-answer[data-heard] .riley-wave path {

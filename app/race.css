@@ -240,7 +240,10 @@
   .oc-lanes { transition: transform 1100ms cubic-bezier(.25,.8,.25,1), stroke .7s; }
   .oc-invite, .oc-invite::after { transition: background-color .2s, transform .25s; }
   .oc-invite:hover::after { transform: translateX(3px); }
-  #app[data-settled] .oc-shot { transition: opacity .28s ease, visibility .28s; }
+  /* The incoming pause button needs focus immediately. Only the outgoing
+     recording waits until its fade finishes before becoming hidden. */
+  #app[data-settled] .oc-shot { transition: opacity .28s ease; }
+  #app[data-settled] .oc-shot:where([data-inactive]) { transition: opacity .28s ease, visibility 0s linear .28s; }
 }
 @media (max-width: 940px) {
   #onecommit-home [data-home-nav] > div:first-child > div { height: 60px; }
@@ -849,11 +852,21 @@
   position: absolute;
   height: 9px;
   top: -2px;
+}
+/* Animate only the band. Safari can crop the endpoint times when a clip
+   path stays on their containing block after the reveal. */
+.oc-interval::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: #128260;
   border-radius: 8px;
+  transform-origin: left;
 }
 .oc-interval span {
   position: absolute;
+  width: max-content;
+  white-space: nowrap;
   top: 18px;
   font-size: clamp(15px,1.12vw,18px);
   font-weight: 530;
@@ -886,13 +899,13 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   #app[data-paused="false"] .oc-detail[open] .oc-question { animation: oc-answer-in .3s cubic-bezier(.16,.78,.24,1); }
-  #app[data-paused="false"] .oc-detail[open] .oc-interval {
-    animation: oc-reveal .64s cubic-bezier(.19,.8,.2,1) both;
+  #app[data-paused="false"] .oc-detail[open] .oc-interval::before {
+    animation: oc-reveal .64s cubic-bezier(.19,.8,.2,1) backwards;
   }
   #app[data-paused="false"] .oc-detail[open] [data-range="Foxmere"] .oc-pin {
     animation: oc-enter .84s cubic-bezier(.2,.78,.22,1) both;
   }
-  @keyframes oc-reveal { from { clip-path: inset(-5px calc(100% + 28px) -48px -25px); } to { clip-path: inset(-5px -25px -48px -25px); } }
+  @keyframes oc-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes oc-enter { from { margin-left: -4.348%; } to { margin-left: 0; } }
 }
 @media (max-width: 819px), (max-height: 609px) {
