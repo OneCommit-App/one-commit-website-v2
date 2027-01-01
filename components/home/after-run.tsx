@@ -15,7 +15,7 @@ const audience: ChapterNote[] = [
   },
   {
     key: "pricing", label: "What does it cost?", href: "/pricing", action: "Pricing details",
-    body: "Free during the beta. Requesting an invite doesn’t require a card or start a subscription.",
+    body: "Free by invitation. No credit card required.",
   },
   {
     key: "coaches", label: "For coaches", href: "/coaches", action: "Coach information",
@@ -44,28 +44,25 @@ export default function AfterRun() {
   return (
     <div className="oc-wrap oc-questions" id="questions" data-reading-area="">
       <div>
-        <h3>{hasConfiguredDownloadUrl ? "Start with your latest race." : "Request a beta invite."}</h3>
+        <h3>{hasConfiguredDownloadUrl ? "Start with your latest race." : "Request an invite."}</h3>
         <p>{hasConfiguredDownloadUrl
           ? "Check your results and tell Riley what you want in a team."
           : email
-            ? "Open the email draft, add your event and best mark, then send it."
-            : "The form starts with your birth month and year."}</p>
+            ? "Add your event and best mark, then send your request."
+            : "Tell us a little about yourself."}</p>
       </div>
       <div className="oc-explanations">
         <ChapterDetail note={{
           key: "access",
           label: hasConfiguredDownloadUrl ? "Who can join?" : "Who can request an invite?",
           body: <>
-            {!hasConfiguredDownloadUrl && <p>The beta is free during development. Spots are limited, and a request doesn’t guarantee an invite.</p>}
             {email ? <TourInvite /> : <p>You must be at least 13. At 13–17, you need permission from a parent or guardian.</p>}
-            <p>Some pilots are 18+ only. You’ll need to agree to AI use in the app.</p>
-            {hasConfiguredDownloadUrl && <p>Free during the beta. No credit card required.</p>}
           </>,
           href: "/download", action: hasConfiguredDownloadUrl ? "Download options" : email ? "Email won’t open?" : "Request an invite",
         }} />
         <ChapterDetail note={{
           key: "parents", label: "What should parents know?",
-          body: <><p>At 13–17, your athlete needs your permission. Some pilots are 18+ only. Your athlete checks their results and decides which schools to keep.</p>
+          body: <><p>Athletes ages 13–17 need your permission. Your athlete checks their results and decides which schools to keep.</p>
             <p>Riley can help with a draft. Your athlete checks who it’s going to and approves each email.</p></>,
           href: "/parents", action: "For parents",
         }} />

@@ -51,7 +51,7 @@ export default function AudiencePage({ audience: key }: { audience: AudienceKey 
             <div className="max-w-[63ch]">
               <h2 id="pilot-conversation-heading" className={h2Dark}>Talk to us about your team</h2>
               <p className="mt-4 leading-relaxed text-white/80">
-                Beta invites depend on capacity. Talking to us doesn’t reserve a spot.
+                Athletes request individual invitations.
                 Athletes must be at least 13. Those ages 13–17 need a parent or guardian’s permission to sign up.
                 OneCommit doesn’t verify it.{" "}
                 {isCoachPage ? "A coach invitation" : "An adult pilot conversation"} does not replace that permission.

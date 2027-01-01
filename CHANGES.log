@@ -45,3 +45,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 23:23 ET | Codex | CLAIM | lane: college search arrival from the tour | files: directory CSS and link coverage | evidence: header clipped the title when a division link was opened | risks/next: preserve the selected division on short screens
 2026-12-31 23:23 ET | Codex | DONE | lane: division links | files: directory CSS and browser tests | evidence: checked all five links in Chrome and WebKit plus D1 in iPhone Safari simulator | risks/next: run final release checks
+
+2026-12-31 23:40 ET | Codex | CLAIM | lane: invitation and playback polish | files: website tour, audience pages, video exports and tests | evidence: shorter tour and access copy reviewed in Safari | risks/next: check public build and both access modes
+2026-12-31 23:40 ET | Codex | DONE | lane: invitation and playback polish | files: nine chapter tour, three updated recording pairs, supporting pages and tests | evidence: integrated build and 335 unit checks passed, all 18 published assets matched reviewed exports, iPhone Safari navigation checked locally | risks/next: hosted release gates and production verification

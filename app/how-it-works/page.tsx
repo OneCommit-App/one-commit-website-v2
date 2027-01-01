@@ -10,7 +10,6 @@ import PaceComparison from "@/components/pace-comparison"
 import PublicHeader from "@/components/public-header"
 import RouteShell from "@/components/routes/route-shell"
 import { inlineLink, textLink } from "@/components/routes/tokens"
-import { hasConfiguredDownloadUrl } from "@/lib/download"
 import { pageMetadata } from "@/lib/page-metadata"
 import styles from "./how.module.css"
 
@@ -39,7 +38,7 @@ const factors = [
 function RangeChange() {
   return (
     <figure className={styles.range} data-pace-bars="">
-      <figcaption>Teams in range on your sample list</figcaption>
+      <figcaption>Teams in range on your list</figcaption>
       {[{ time: "1:56", count: 4 }, { time: "1:55", count: 5 }].map(({ time, count }) => (
         <div key={time} className={styles.lane}>
           <span className={styles.time}>{time}</span>{" "}
@@ -72,7 +71,7 @@ export default function HowItWorksPage() {
           </div>
           <div className={styles.profile}>
             <Image src="/recordings/profile.webp" width={736} height={1600} priority fetchPriority="high" unoptimized
-              alt="Sample OneCommit profile with a 1:56 outdoor 800m, a 3.8 GPA, biology and the Midwest." />
+              alt="OneCommit profile showing a 1:56 outdoor 800m, a 3.8 GPA, biology and the Midwest." />
           </div>
         </section>
 
@@ -80,14 +79,14 @@ export default function HowItWorksPage() {
           <div>
             <h2 id="list-heading">How is OneScore calculated?</h2>
             <p className={styles.lede}>
-              Before you contact a coach, OneScore compares your marks, grades, major and preferred region with each school. It can’t predict admission or a roster spot.
+              OneScore estimates how well each school matches your marks, grades, intended major and preferred region.
             </p>
           </div>
 
           <figure className={styles.example}>
             <figcaption>
               <strong>Your fit at Cedarveil</strong>
-              <span>Sample profile&nbsp;· Fictional Division&nbsp;III school</span>
+              <span>Division&nbsp;III · Outdoor 800m</span>
             </figcaption>
             <p className={styles.estimate} data-score-mark="">
               <strong>81</strong> Estimate
@@ -115,11 +114,11 @@ export default function HowItWorksPage() {
             </details>
             <details>
               <summary>Why does it say “Estimate”? <Plus size={18} aria-hidden /></summary>
-              <p>Limited race results or an estimated GPA average can make a score less certain. If OneCommit can’t compare your event, it may leave the score blank.</p>
+              <p>OneScore can’t predict admission or a roster spot. Limited race results or an estimated GPA average make it less certain. If OneCommit can’t compare your event, it may leave the score blank.</p>
             </details>
             <details>
               <summary>Can my OneScore change? <Plus size={18} aria-hidden /></summary>
-              <p>New marks or grades can change your score. Once you start emailing, coach replies can count too. Try 1:55 in this example and your score stays at 81.</p>
+              <p>New marks, grades and coach replies can change your score. Trying 1:55 changes which teams are in range. Your OneScore at Cedarveil stays at 81.</p>
             </details>
             <a href="#comparisons" className={styles.move}>See what changes at 1:55 <ArrowDown size={18} aria-hidden /></a>
           </div>
@@ -130,7 +129,7 @@ export default function HowItWorksPage() {
             <p className={styles.kicker}>Outdoor 800m</p>
             <h2 id="comparison-title">What changes in <span>one second?</span></h2>
             <p className={styles.lede}>
-              Try 1:55. You’re now in Foxmere’s 1:48–1:55 range. Your saved time stays at 1:56.
+              At 1:55, you’d reach Foxmere’s estimated 1:48–1:55 range. Your saved time stays at 1:56.
             </p>
             <RangeChange />
             <p className={styles.note}>
@@ -145,7 +144,7 @@ export default function HowItWorksPage() {
             <p className={styles.kicker}>A question for the coach</p>
             <h2 id="coach-heading">“Are you recruiting 800m runners in my class?”</h2>
             <p className={styles.lede}>
-              Only the coach can confirm next year’s roster needs. Save your picks and ask. On approved accounts, Riley helps draft the email. You check the address, edit and approve each message.
+              On approved accounts, Riley helps you draft the email. You check the address, edit the message and decide whether to send it.
             </p>
             <Link href="/riley" className={styles.move}>Meet Riley <ArrowUpRight size={18} aria-hidden /></Link>
           </div>
@@ -155,14 +154,13 @@ export default function HowItWorksPage() {
               <details>
                 <summary>Who can join? <Plus size={18} aria-hidden /></summary>
                 <p>
-                  {hasConfiguredDownloadUrl ? "Availability varies by device." : "The beta is free by invitation."}{" "}
-                  You must be 13 or older. If you’re 13 to 17, get a parent or guardian’s permission first. You’ll need to agree to AI use for the recruiting tools.
+                  You must be at least 13. If you’re under 18, you need a parent or guardian’s permission. Some invites are for athletes 18 and older. To use the recruiting tools, you’ll need to agree to AI use in the app.
                 </p>
               </details>
               <details>
                 <summary>How does coach email work? <Plus size={18} aria-hidden /></summary>
                 <p>
-                  Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.
+                  OneCommit connects only to Outlook or Microsoft 365.
                 </p>
                 <p>
                   You can connect with coach email access or an eligible test account. On a test account, mail goes to a test inbox.

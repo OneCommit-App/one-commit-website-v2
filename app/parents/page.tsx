@@ -139,7 +139,7 @@ export default function ParentsPage() {
                 It doesn’t disconnect Outlook or undo an email your athlete already approved.
               </p>
               <p>
-                Only approved beta accounts can email coaches. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them.
+                Only approved accounts can email coaches. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them.
                 Others have sending turned off and can’t connect yet.
               </p>
             </div>
@@ -147,7 +147,7 @@ export default function ParentsPage() {
               <Fold title="What Outlook shares" open>
                 <p>
                   Athletes with coach email access and eligible test accounts can connect Outlook. On a test account, mail goes to a test inbox.
-                  Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available for new connections.
+                  OneCommit connects only to Outlook or Microsoft 365.
                 </p>
                 <p>
                   Microsoft asks for permission to read, change and send mail across the whole mailbox.
@@ -190,10 +190,11 @@ export default function ParentsPage() {
               </p>
             </div>
             <div>
-              <h2 id="cost-heading" className={`${h3Section} scroll-mt-24`}>Free during the beta</h2>
+              <h2 id="cost-heading" className={`${h3Section} scroll-mt-24`}>
+                {hasConfiguredDownloadUrl ? "Free to use" : "Free by invitation"}
+              </h2>
               <p className="mt-4 leading-relaxed text-ink-soft">
-                {hasConfiguredDownloadUrl ? "Availability varies by device." : "Access is invite-only and depends on capacity."}{" "}
-                There’s no paid plan or checkout. You don’t need a credit card. Any future price and terms will be shown before billing.
+                There’s no paid plan or checkout. You don’t need a credit card. You’ll see any future price and terms before billing starts.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <DownloadLink analyticsSource="parents_footer" className={pillPrimary}>Get the app</DownloadLink>

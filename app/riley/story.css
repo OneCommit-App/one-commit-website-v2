@@ -145,7 +145,6 @@
 }
 #riley-story[data-enhanced] figure { position: sticky; top: 0; grid-row: 1/-1 !important; }
 #riley-story figure[data-inactive] { opacity: 0; visibility: hidden; pointer-events: none; }
-#riley-story figcaption { margin-top: 20px; color: #e3f2e8; font-size: 13px; }
 #riley-story button[data-motion] {
   display: none;
   position: absolute;
@@ -200,7 +199,7 @@
 .riley-after :is(h2,p,summary) + p { margin-top: .8em; }
 .riley-after p + a, .riley-after nav { margin-top: .5em; }
 .riley-after a { min-height: 44px; }
-.riley-after details { margin-top: 1em; border-block: 1px solid var(--oc-line); }
+.riley-after details { border-bottom: 1px solid var(--oc-line); }
 .riley-after summary { cursor: pointer; padding-block: .9em; font-weight: 560; color: var(--oc-green); }
 .riley-after details[open] { padding-bottom: 1em; }
 @media (prefers-reduced-motion: no-preference) {
@@ -263,7 +262,7 @@
   .riley-next { justify-content: center; gap: 4px clamp(12px, 4vw, 24px); }
   .riley-continue { display: none; }
   #riley-story figure, #riley-story[data-enhanced] figure { position: relative; height: auto; padding: 24px 0 40px; }
-  #riley-story button[data-motion] { right: max(10px, (100vw - 450px) / 2); bottom: 28px; }
+  #riley-story button[data-motion] { right: max(10px, (100vw - 450px) / 2); bottom: 10px; }
 
   /* Put the voice welcome before the athlete’s answer on a phone. Keep both
      chapter/recording pairs in source order for the shared player. */

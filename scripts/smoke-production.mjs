@@ -302,7 +302,8 @@ async function checkDownloadLinks() {
         path: "/",
         required: [
           "request an invite",
-          "free during the beta",
+          "take the app tour",
+          "free by invitation",
           "only approved accounts can email coaches through outlook",
           "test accounts send only to a test inbox",
         ],
@@ -312,10 +313,14 @@ async function checkDownloadLinks() {
         path: "/download",
         required: [
           "request an invite",
-          "there’s no public download yet",
-          "a request doesn’t guarantee an invite",
+          'data-access="invitation"',
+          "free by invitation",
+          "a parent or guardian",
+          "onecommit connects only to outlook or microsoft 365",
         ],
         forbidden: [
+          "no public download yet",
+          "a request doesn’t guarantee an invite",
           "get app access",
           "public store links are being finalized",
           "we will help you get access",
@@ -325,8 +330,7 @@ async function checkDownloadLinks() {
         path: "/about",
         required: [
           "request an invite",
-          "there’s no public download yet",
-          "ask for an invite",
+          "request a free invitation to try onecommit",
         ],
         forbidden: ["tap get the app to download it"],
       },
@@ -337,7 +341,7 @@ async function checkDownloadLinks() {
 
       for (const fragment of check.required) {
         if (!html.includes(fragment)) {
-          fail("No-download fallback is missing required invitation or capacity copy", {
+          fail("No-download fallback is missing required invitation details", {
             path: check.path,
             fragment,
             runbook: downloadRunbook,
@@ -369,7 +373,7 @@ async function checkDownloadLinks() {
       }
     }
 
-    console.log("ok no-download fallback: CTAs request access and copy discloses invitation capacity")
+    console.log("ok no-download fallback: CTAs request access and copy shows the invitation path")
 
     fail("No external app download URL found on production pages", {
       checkedPages: ["/", "/download", "/about", "/coaches", "/schools", "/athletic-programs"],
@@ -432,7 +436,7 @@ async function checkHonestMarketingClaims() {
     "onescore availability varies by team and event",
     "each athlete has their own account",
     "on approved accounts, athletes can review a draft and approve each email from their own outlook",
-    "beta invites depend on capacity",
+    "athletes request individual invitations",
     "need a parent or guardian’s permission to sign up",
     'aria-label="back to athlete site"',
     'href="#main-content"',
@@ -446,7 +450,7 @@ async function checkHonestMarketingClaims() {
         'id="app"',
         "data-recording",
         "data-motion",
-        "sample profile · fictional schools",
+        '<figcaption class="sr-only">',
         ...["d1", "d2", "d3", "naia", "njcaa"].map(code => `href="/explore#division=${code}"`),
         "schools reporting track or cross country in 2024–25",
         "scores and ranges vary by team and event",
@@ -459,7 +463,7 @@ async function checkHonestMarketingClaims() {
         'href="/how-it-works"',
         "coach_page_click",
         "audience_page_click",
-        "free during the beta",
+        "free by invitation",
         'href="/coaches"',
         'href="/schools"',
         'href="/athletic-programs"',
@@ -477,6 +481,10 @@ async function checkHonestMarketingClaims() {
         "8 min",
         "recruiting pass",
         "capacity-limited beta",
+        "fictional schools",
+        "sample profile",
+        "app in development",
+        "coming soon",
         "data-film=",
         "/film/",
       ],
@@ -486,11 +494,11 @@ async function checkHonestMarketingClaims() {
       required: [
         "why we built onecommit",
         "you choose the schools",
-        "no score can promise admission, a roster spot or a reply",
+        "onescore compares your marks, grades, major and preferred region with each school",
         "you approve each email",
         'href="/#app"',
-        "the beta has limited room",
-        "outlook/microsoft 365 is currently the only inbox option offered in the beta app",
+        "get started",
+        "onecommit connects only to outlook or microsoft 365",
         "data-funnel-source=\"about_contact\"",
       ],
       forbidden: ["customer", "testimonial", "guaranteed placement", "free forever"],
@@ -498,10 +506,10 @@ async function checkHonestMarketingClaims() {
     {
       path: "/pricing",
       required: [
-        "free during the beta", "there is no paid plan",
-        "before anything can be billed", "coach email access is limited",
+        "free by invitation", "there is no paid plan",
+        "before anything can be billed", "only approved accounts can email coaches",
         "nothing sends until you review and approve it",
-        "outlook/microsoft 365 is currently the only inbox option offered in the beta app",
+        "onecommit connects only to outlook or microsoft 365",
       ],
       forbidden: ["voice", "advisor", "unlimited", "guarantee", "free forever", "recruiting pass", "monthly subscription", "3 coach emails"],
     },
@@ -589,7 +597,7 @@ async function checkHonestMarketingClaims() {
     }
   }
 
-  console.log("ok marketing claims: adult-support pages preserve athlete ownership, college search and scoring limits, capacity, inbox, and product boundaries")
+  console.log("ok marketing claims: adult-support pages preserve athlete ownership, college search and scoring limits, invitations, inbox, and product boundaries")
 }
 
 async function checkAudiencePageSemantics() {

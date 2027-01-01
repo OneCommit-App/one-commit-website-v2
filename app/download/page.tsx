@@ -27,8 +27,8 @@ import "./access.css"
 
 const accessTitle = hasConfiguredDownloadUrl ? "Download" : "Request an invite"
 const accessDescription = hasConfiguredDownloadUrl
-  ? "Download OneCommit. Compare college track and cross country teams. Save your favorites. Coach email is for approved accounts."
-  : "OneCommit is in development. Request an invite to try Riley, the AI recruiting coach for track and cross country. Access is limited."
+  ? "Download OneCommit to compare your times with college track and cross country teams and save your favorites."
+  : "Request a free invitation to OneCommit. Find college track and cross country teams with Riley, your AI recruiting coach."
 
 export const metadata: Metadata = pageMetadata({
   title: accessTitle,
@@ -39,13 +39,15 @@ export const metadata: Metadata = pageMetadata({
 
 const storeLabel = (platform: string | null, href: string) =>
   downloadHost(href) === "testflight.apple.com"
-    ? "Join the iPhone beta"
+    ? "Open in TestFlight"
     : platform ? "Download for " + platform : "Open App Download"
 
 const platformLinks = [
   { platform: "iPhone", source: "download_page_ios", href: iosDownloadUrl },
   { platform: "Android", source: "download_page_android", href: androidDownloadUrl },
 ].filter((item) => item.href && item.href !== "/download" && item.href !== primaryDownloadUrl)
+
+const deviceLabel = downloadOptions.alternate ? "iPhone and Android" : downloadOptions.platform ?? "Track and cross country"
 
 const emailStep = <span>Send the email. It asks for your event, best mark, grad year and whether you have an iPhone.</span>
 
@@ -56,19 +58,17 @@ export default function DownloadPage() {
       <link rel="preload" as="image" href="/running/last-bend-phone.webp" media="(min-width: 441px) and (max-width: 899px)" fetchPriority="high" />
       <PublicHeader accessSource="download_header" />
       <main id="main-content" tabIndex={-1}>
-        <section aria-labelledby="access-heading" className="oc-access">
+        <section aria-labelledby="access-heading" className="oc-access" data-access={hasConfiguredDownloadUrl ? "download" : "invitation"}>
           <div className={`${container} oc-access-layout`}>
             <div className="oc-access-intro">
               <p className="oc-access-status">
-                {hasConfiguredDownloadUrl ? downloadOptions.beta : "In development"}
+                {hasConfiguredDownloadUrl ? deviceLabel : "Free by invitation"}
               </p>
               <h1 id="access-heading" tabIndex={-1} className="scroll-mt-24">
                 {hasConfiguredDownloadUrl ? "Get OneCommit." : "Request an invite."}
               </h1>
               <p className="oc-access-summary">
-                {hasConfiguredDownloadUrl
-                  ? "Compare your marks with college teams and save your shortlist."
-                  : "There’s no public download yet. A request doesn’t guarantee an invite."}
+                See where your times fit and build a school list with Riley.
               </p>
               <Link href="/#app" prefetch={false} className="oc-access-tour min-h-11">Take the app tour <ArrowRight aria-hidden size={18} /></Link>
             </div>
@@ -78,7 +78,7 @@ export default function DownloadPage() {
                 id={hasConfiguredDownloadUrl ? undefined : "request-access"}
                 tabIndex={-1}
                 role="group"
-                aria-label={hasConfiguredDownloadUrl ? "Download options" : "Request beta access"}
+                aria-label={hasConfiguredDownloadUrl ? "Download options" : "Request an invite"}
                 className="scroll-mt-24 text-ink"
               >
                 {hasConfiguredDownloadUrl ? (
@@ -117,7 +117,7 @@ export default function DownloadPage() {
                         <div>
                           <h2 className={h3Section}>Confirm your age</h2>
                           <p id="invite-note" className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                            You must be at least 13 to request an invite by email.
+                            Ages 13 and up. Check the box to prepare your email.
                           </p>
                           <div className="mt-4 grid grid-cols-1">
                             <input
@@ -172,7 +172,7 @@ export default function DownloadPage() {
                 )}
               </div>
               <p className="oc-access-consent">
-                Some pilots are for athletes 18 and older. The app asks for your AI consent before you can use the recruiting tools.
+                Some pilots are for athletes 18 and older. The app asks for AI consent before you use Riley.
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-x-6">
                 <Link href="/parents" prefetch={false} className={textLink}>For parents</Link>
@@ -198,7 +198,7 @@ export default function DownloadPage() {
               <details>
                 <summary>What does it cost?</summary>
                 <p>
-                  Requesting access is free. No paid plan is active. You’ll see any future price before billing starts.
+                  OneCommit is free to try. You don’t need a credit card.
                 </p>
                 <Link href="/pricing" className={textLink}>Pricing</Link>
               </details>
@@ -212,7 +212,7 @@ export default function DownloadPage() {
               <details>
                 <summary>What can OneCommit read?</summary>
                 <p>
-                  Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.
+                  OneCommit connects only to Outlook or Microsoft 365.
                   Connecting Outlook grants access to your whole mailbox.
                 </p>
                 <Link href="/parents#outlook-access" className={textLink}>What OneCommit can read and save</Link>

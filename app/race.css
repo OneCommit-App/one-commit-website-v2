@@ -143,12 +143,6 @@
 .oc-alternate:hover { background: #d5f1df; }
 .oc-device { margin: 14px 0 0; color: var(--soft); font-size: 14px; font-weight: 450; line-height: 1.4; }
 .oc-device { text-wrap: balance; }
-.oc-sport-short { display: none; text-decoration: none; }
-@media (max-width: 426px) {
-  .oc-device .oc-sport-long { display: none; }
-  .oc-device .oc-sport-short { display: inline; }
-  #onecommit-home .oc-device { letter-spacing: -.016em; }
-}
 .oc-down { gap: 8px; min-height: 44px; position: absolute; bottom: 22px; color: var(--soft); font-size: 15px; font-weight: 530; }
 .oc-learn, .oc-finish a:not(.oc-invite) { gap: 6px; margin-top: 19px; min-height: 44px; color: var(--grass); font-size: 17px; font-weight: 620; letter-spacing: -.02em; }
 .oc-learn:hover, .oc-down:hover, .oc-finish a:not(.oc-invite):hover { text-decoration: underline; text-underline-offset: .28em; }
@@ -168,15 +162,6 @@
 }
 #app[data-enhanced] .oc-shot { position: sticky; top: 0; grid-row: 1 / -1 !important; }
 #app .oc-shot[data-inactive] { opacity: 0; visibility: hidden; pointer-events: none; }
-.oc-shot figcaption {
-  position: relative;
-  margin-top: 21px;
-  color: var(--soft);
-  font-size: 13px;
-  line-height: 1.3;
-  font-weight: 470;
-  letter-spacing: -.01em;
-}
 .oc-motion {
   display: none;
   position: absolute;
@@ -270,9 +255,8 @@
   #app .oc-shot, #app[data-enhanced] .oc-shot {
     position: relative;
     height: auto;
-    padding: 28px 0 32px;
-    /* Let the guided tour settle on just the phone and its caption.
-       The next speaker starts 45px beyond this figure. */
+    padding: 28px 0 60px;
+    /* Hold the whole screen in view before the next speaker appears. */
     min-height: calc(100svh - 96px);
     --screen: min(72vw, 342px, max(204px, (100svh - 172px) * .46));
   }
@@ -286,9 +270,8 @@
     mask-image: linear-gradient(transparent, black 27%, black 78%, transparent);
     transform: rotate(-17deg);
   }
-  .oc-shot figcaption { margin-top: 22px; }
   .oc-motion {
-    top: calc(50% + var(--screen) * 1.087 - 10px);
+    top: calc(50% + var(--screen) * 1.087 - 4px);
     bottom: auto;
     right: max(12px, (100vw - 450px) / 2);
   }
@@ -320,7 +303,6 @@
   #onecommit-home [data-home-nav] a:has(> .home-wordmark) { gap: 5px; padding-right: 0; }
   #onecommit-home [data-funnel-source="home_nav"] { font-size: 13px; padding-inline: 12px; }
   .oc-motion { right: 8px; }
-  .oc-shot figcaption { font-size: 12px; }
 }
 
 /* The chapter text moves with the document. The phone stays on the same
@@ -395,13 +377,6 @@
     transform: translate3d(calc(-50% + var(--run-x)),calc(-50% + var(--run-y)),0)
       perspective(1350px) rotateY(var(--run-turn)) rotateZ(var(--run-roll)) scale(var(--run-zoom));
   }
-  #app[data-enhanced] .oc-shot figcaption {
-    position: absolute;
-    bottom: clamp(22px,3.1svh,44px);
-    opacity: min(var(--run-caption,1),var(--run-fade,1));
-    margin: 0;
-    transform: translateX(var(--run-x));
-  }
   #app[data-enhanced] .oc-motion { bottom: 20px; pointer-events: auto; }
   #app[data-enhanced] .oc-shot[data-inactive] .oc-motion { pointer-events: none; }
   #app[data-enhanced] .oc-path {
@@ -440,11 +415,7 @@
   #app[data-enhanced][data-paused="false"] .oc-orb { animation: oc-breathe 3.8s ease-in-out infinite; }
   @keyframes oc-breathe { 50% { transform: scale(1.13); box-shadow: 0 0 0 8px #ffe5bd6b, 0 0 35px #ed8f36ad; } }
   #app[data-enhanced][data-paused="false"] .oc-phone { transition: transform .23s ease-out; }
-  #app[data-enhanced] .oc-shot figcaption { transition: opacity .32s; }
   #app[data-enhanced] .oc-down { opacity: var(--run-fade,1); transform: translateY(calc(var(--run-copy,0px) * .87)); }
-}
-@media (min-width: 820px) and (max-width: 1079px) and (min-height: 610px) {
-  #app[data-enhanced] .oc-shot figcaption { font-size: 12px; max-width: 155px; text-align: center; bottom: 18px; }
 }
 @media (max-width: 819px), (max-height: 609px) {
   #app #goals h2 { font-size: clamp(30px,8.2vw,52px); }

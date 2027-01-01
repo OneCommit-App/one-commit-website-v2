@@ -19,15 +19,15 @@ type Scene = {
   more?: ChapterNote
 }
 
-// Seconds from the sample outdoor 800m film. Keep the same axis as
+// Seconds from the outdoor 800m tour. Keep the same axis as
 // “Compare marks” so the runner stays put when the selected school changes.
-const samples = {
+const intervals = {
   "Juniper Ferry": [112, 127],
   Foxmere: [108, 115],
 } as const
 
-function Range({ school }: { school: keyof typeof samples }) {
-  const [fast, slow] = samples[school]
+function Range({ school }: { school: keyof typeof intervals }) {
+  const [fast, slow] = intervals[school]
   const trial = school === "Foxmere"
   const time = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
   const x = (s: number) => (100 * (131 - s) / 23).toFixed(3) + "%"
@@ -54,13 +54,13 @@ const scenes: Scene[] = [
     id: "found", label: "Your AI recruiting coach", speaker: "Riley", frame: "right", focus: 0.40,
     title: <>Hey athlete,<br /><span>I found <span className="oc-phrase">your races.</span></span></>,
     copy: "Tell me a little bit about yourself.",
-    description: "OneCommit finds an 800m in 1:56 and a 1600m in 4:22 on a sample profile. You check both results before you claim them.",
+    description: "OneCommit finds an 800m in 1:56 and a 1600m in 4:22. You check both results before you claim them.",
   },
   {
     id: "goals", label: "Your goals", speaker: "You", frame: "left", focus: 0.53,
     title: <>“My GPA is <span>3.8.</span> I want to study <span>biology</span> at a <span>D3</span> school in the <span>Midwest.</span>”</>,
     copy: null,
-    description: "Talk to Riley is the main action, with Type instead below. The voice welcome shows your confirmed 1:56.00 outdoor 800m. Your sample answer appears beside it.",
+    description: "Talk to Riley is the main action, with Type instead below. The voice welcome shows your confirmed 1:56.00 outdoor 800m. Your answer appears beside it.",
     more: {
       key: "riley", label: "Meet Riley", question: <>Talk to <em>Riley.</em></>,
       body: <>
@@ -90,7 +90,7 @@ const scenes: Scene[] = [
     id: "picks", label: "Riley’s picks", speaker: "Riley", frame: "left", focus: 0.42,
     title: <>I found <span>five schools.</span></>,
     copy: <><mark>Juniper Ferry</mark> offers biology.</>,
-    description: "The app reveals five fictional schools, then shows a reason for each of the first three picks. Cedarveil fits your 800m, Juniper Ferry offers biology and Windrove is in the Midwest.",
+    description: "The app reveals five schools, then shows a reason for each of the first three picks. Cedarveil fits your 800m, Juniper Ferry offers biology and Windrove is in the Midwest.",
     more: {
       key: "matching", label: "How we match", question: <>Why <em>Juniper Ferry?</em></>,
       body: <>
@@ -250,7 +250,7 @@ export default function ProductTour({ invite }: { invite: ReactNode }) {
             <button type="button" data-motion="" className="oc-motion" aria-label="Pause videos">
               <Pause aria-hidden size={17} fill="currentColor" /><Play aria-hidden size={17} fill="currentColor" />
             </button>
-            <figcaption>Sample profile · Fictional schools<span className="sr-only">. {scene.description}</span></figcaption>
+            <figcaption className="sr-only">{scene.description}</figcaption>
           </figure>
         </Fragment>
       ))}

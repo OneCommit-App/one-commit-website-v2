@@ -216,11 +216,11 @@ for (const [name, source] of [
 for (const fragment of [
   "Why we built OneCommit",
   "You choose the schools",
-  "No score can promise admission, a roster spot or a reply.",
+  "OneScore compares your marks, grades, major and preferred region with each school.",
   "You approve each email",
-  "The beta has limited room.",
-  "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
-  "There’s no public download yet.",
+  "Get started",
+  "OneCommit connects only to Outlook or Microsoft 365.",
+  "Request a free invitation to try OneCommit.",
   "Tap Get the app to download it.",
   'eventSource="about_contact"',
 ]) {
@@ -228,7 +228,7 @@ for (const fragment of [
 }
 assert.match(aboutSource, /title:\s*"About"/, "about route must avoid duplicating the site name in title metadata");
 assert.doesNotMatch(aboutSource, /customer|testimonial|guaranteed placement|free forever|\$\s*\d/i, "about route must not invent traction, outcomes, or pricing");
-const providerBoundary = /Outlook\/Microsoft 365 is currently the only inbox option offered in the beta app\. Gmail is not currently available\./;
+const providerBoundary = /OneCommit connects only to Outlook or Microsoft 365\./;
 assert.match(downloadSource, providerBoundary, "download must disclose the exact current inbox boundary");
 assert.match(supportSource, providerBoundary, "support must disclose the exact current inbox boundary");
 assert.match(downloadSource, /platformLinks\.map\(\(\{ source, platform, href \}\)[\s\S]*?href=\{href\}[\s\S]*?analyticsSource=\{source\}[\s\S]*?storeLabel\(platform, href\)/, "download must render each additional store with its own label and link");
@@ -366,10 +366,12 @@ try {
       if (hasConfiguredDownloadUrl) {
         const links = storeActions(html, route);
         assert.equal(links.get("download_page_primary"), new URL(primaryDownloadUrl).href);
+        assert.match(content, /data-access="download"/);
         assert.doesNotMatch(content, /no public download yet|id="request-access"|id="invite-eligibility"/);
       } else {
-        assert.match(content, /There’s no public download yet/, "/download must render the no-link disclosure in the default build");
-        assert.match(content, /id="request-access"[^>]*role="group"[^>]*aria-label="Request beta access"/);
+        assert.match(content, /data-access="invitation"[^]*Free by invitation/);
+        assert.doesNotMatch(content, /no public download yet|in development|coming soon/i);
+        assert.match(content, /id="request-access"[^>]*role="group"[^>]*aria-label="Request an invite"/);
         const eligibility = content.match(/<input\b[^>]*id="invite-eligibility"[^>]*>/)?.[0];
         assert(eligibility, "the email fallback requires eligibility confirmation");
         assert.match(eligibility, /type="checkbox"/);
@@ -399,16 +401,16 @@ try {
       assert.match(html, /<title>About \| OneCommit<\/title>/, "/about must render nonduplicated title metadata");
       assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/www\.onecommit\.us\/about"/, "/about must render its canonical URL");
       assert.match(mainHtml(html), /Why we built OneCommit[\s\S]*track and cross country athletes find college teams/);
-      assert.match(mainHtml(html), /No score can promise admission, a roster spot or a reply\./);
+      assert.match(mainHtml(html), /OneScore compares your marks, grades, major and preferred region with each school\./);
       assert.match(mainHtml(html), /You approve each email/);
-      assert.match(html, /The beta has limited room/, "/about must render current beta status");
+      assert.match(mainHtml(html), /Get started/);
       assert.match(html, providerBoundary, "/about must render the current inbox boundary");
       if (hasConfiguredDownloadUrl) {
         requireConfiguredAbout(mainHtml(html));
-        assert.match(mainHtml(html), /It may not be offered on every phone or in every country\./);
+        assert.match(mainHtml(html), /Tap Get the app to download it\./);
         assert.equal(storeActions(html, route).get("about_hero"), downloadOptions.alternate ? "/download" : new URL(primaryDownloadUrl).href);
       } else {
-        assert.match(html, /There’s no public download yet\./, "/about must render the no-link boundary in the default build");
+        assert.match(mainHtml(html), /href="\/download"[^>]*>Request a free invitation to try OneCommit\.<\/a>/);
         assert.doesNotMatch(html, /Tap Get the app to download it/, "/about must not render configured-link copy in the default build");
         assert.match(mainHtml(html), /<a\b(?=[^>]*href="\/download")(?=[^>]*data-funnel-source="about_hero")[^>]*>Request an invite<\/a>/);
       }
@@ -433,7 +435,7 @@ try {
         assert(content.includes(`href="#${section}"`));
         assert.match(content, new RegExp(`<section[^>]*id="${section}"[^>]*tabindex="-1"`));
       }
-      assert.match(content, /Outlook\/Microsoft 365 is currently the only inbox option/);
+      assert.match(content, providerBoundary);
       assert.match(content, /href="\/parents#outlook-access"/);
       assert.match(content, /href="\/delete-account"/);
       assert.match(content, /<ol\b[^>]*>[\s\S]+?<li\b/);
@@ -451,11 +453,11 @@ try {
       assert.match(html, /<link[^>]*rel="canonical"[^>]*href="https:\/\/www\.onecommit\.us\/pricing"/, "/pricing must render its canonical URL");
       assert.doesNotMatch(html, /<meta[^>]*name="robots"[^>]*content="noindex"/, "/pricing must be indexable, not the 404");
       const plans = html.match(/<section aria-labelledby="plans-heading"[\s\S]*?<\/section>/)?.[0] || "";
-      assert(plans.includes("Free during the beta") && plans.includes("There is no paid plan"), "/pricing must say the beta is free before hydration");
+      assert(plans.includes("Free by invitation") && plans.includes("There is no paid plan"), "/pricing must show free invitation access before hydration");
       assert.doesNotMatch(plans, /style="[^"]*opacity:\s*0/, "/pricing answer must be visible before hydration");
       assert.doesNotMatch(mainHtml(html), /\$\s*\d|monthly subscription|Plan details coming soon|Recruiting Pass/i);
       assert.match(mainHtml(html), /before anything can be billed/);
-      assert.match(mainHtml(html), /Coach email access is limited/);
+      assert.match(mainHtml(html), /Only approved accounts can email coaches/);
       assert.match(html, providerBoundary, "/pricing must render the current inbox boundary");
       const anchors = mainAnchors(html);
       assert(anchors.length >= 4, "/pricing must keep its access, how-it-works, contact, and policy links");

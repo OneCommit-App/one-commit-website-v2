@@ -92,40 +92,39 @@ test("pricing copy never makes a claim the website truth check rules out", async
     assert.doesNotMatch(copy, pattern, `pricing copy must not claim ${label}`)
   }
 
-  const withoutBoundary = copy.replace(/gmail is not currently available/g, "")
-  assert.doesNotMatch(withoutBoundary, /\bgmail\b/, "Gmail may appear only as the explicit unavailability boundary")
+  assert.doesNotMatch(copy, /\bgmail\b/, "name only the supported inbox")
 })
 
-test("the page says the beta is free and what happens if that changes", async () => {
-  const { combined } = await pricingSources()
+test("the page explains the free invitation and what happens if pricing changes", async () => {
+  const { page, combined } = await pricingSources()
+  assert.match(page, /<h1\b[^>]*>\s*Free by invitation\.\s*<\/h1>/)
+  assert.match(await source("components/pricing-section.tsx"), /<h2\b[^>]*>Free by invitation\.<\/h2>/)
+  assert.doesNotMatch(combined, /during the beta|depends on capacity/i)
 
   for (const fragment of [
-    "Coach email access is limited",
-    "Free during the beta",
+    "With coach email access, you can ask Riley to draft your first message.",
     "There is no paid plan, no checkout and no published price today.",
-    "the terms and the price will be shown before anything can be billed.",
-    "No credit card to request access",
-    "The beta has no subscription to renew or cancel.",
-    "Access is invite-only and depends on capacity.",
+    "You’ll see any future price and terms before anything can be billed.",
+    "No credit card required. No subscription to cancel.",
     "Only approved accounts can email coaches.",
     "On test accounts, email goes to a test inbox.",
     "within 7 days of a charge",
     "Refunds are discretionary unless required by law.",
     "Nothing sends until you review and approve it.",
-    "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
+    "OneCommit connects only to Outlook or Microsoft 365.",
   ]) {
     assert.ok(combined.includes(fragment), `pricing page is missing an answer: ${fragment}`)
   }
 })
 
-test("the FAQ points to the same free beta and clearly limits coach email", () => {
+test("the FAQ describes the same free invitation and clearly limits coach email", () => {
   const answers = allFaqs.filter(item => item.link?.href === "/pricing")
   assert.equal(answers.length, 1)
   const [{ a: cost }] = answers
-  assert.match(cost, /free during the beta if you’re invited/)
-  assert.match(cost, /No paid plan is active today/)
-  assert.match(cost, /price and terms will be shown before billing can start/)
-  assert.match(cost, /Coach email is on for approved accounts only/)
+  assert.match(cost, /free by invitation/)
+  assert.match(cost, /no paid plan/)
+  assert.match(cost, /future price and terms before billing starts/)
+  assert.match(cost, /Only approved accounts can email coaches/)
 })
 
 test("every link on the page lands on a real route", async () => {

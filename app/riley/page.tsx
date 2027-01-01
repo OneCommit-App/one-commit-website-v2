@@ -8,7 +8,6 @@ import PublicHeader from "@/components/public-header"
 import RileySteps from "@/components/riley/riley-steps"
 import RouteShell from "@/components/routes/route-shell"
 import { textLink } from "@/components/routes/tokens"
-import { hasConfiguredDownloadUrl } from "@/lib/download"
 import { pageMetadata } from "@/lib/page-metadata"
 
 export const metadata = pageMetadata({
@@ -44,7 +43,6 @@ export default function RileyPage() {
             <div>
               <h2 id="limits-heading">You approve each email</h2>
               <p>With email access and your permission, Riley can help draft a message. You review each draft and decide what to send.</p>
-              <p>Only approved accounts can email coaches. Test accounts send to a test inbox.</p>
               <Link href="/guides/email-a-college-coach" className={textLink}>How to write a coach email</Link>
             </div>
           </section>
@@ -59,12 +57,14 @@ export default function RileyPage() {
               </nav>
             </div>
             <div>
-              <p>{hasConfiguredDownloadUrl ? "Availability varies by device." : "OneCommit is in development. Access is limited."}{" "}
-                You must be at least 13. At 13–17, you need a parent or guardian’s permission. Some pilots are 18+ only. To use the recruiting tools, you’ll need to agree to AI use in the app.</p>
+              <details>
+                <summary>Who can join?</summary>
+                <p>You must be at least 13. If you’re under 18, you need a parent or guardian’s permission. Some invites are for athletes 18 and older. To use the recruiting tools, you’ll need to agree to AI use in the app.</p>
+              </details>
               <details>
                 <summary>Which inbox can I connect?</summary>
-                <p>Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.</p>
-                <p>Connecting Outlook gives OneCommit access to your whole mailbox.</p>
+                <p>OneCommit connects only to Outlook or Microsoft 365. Connecting Outlook gives OneCommit access to your whole mailbox.</p>
+                <p>Only approved accounts can email coaches. Test accounts send to a test inbox.</p>
                 <Link href="/parents#outlook-access" className={textLink}>How email access works</Link>
               </details>
               <div id="start-band-heading" className="mt-6">

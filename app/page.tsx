@@ -26,11 +26,7 @@ function Invite() {
           </DownloadLink>
         )}
       </div>
-      <p className="oc-device">
-        {primaryDownloadUrl === "/download" && (
-          <>College track &amp; <span className="oc-sport-long">cross country</span><abbr className="oc-sport-short" title="Cross country">XC</abbr> · </>
-        )}{beta}.
-      </p>
+      {beta && <p className="oc-device">{beta}.</p>}
     </>
   )
 }

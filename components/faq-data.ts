@@ -17,8 +17,8 @@ export const faqData = [
     a: "No. A saved draft stays unsent until you approve that one email. You can edit it or leave it alone. Read it before you approve. Some emails give you 30 seconds to undo, but not all do. If Undo isn’t confirmed, the email may still go out, so check your Outlook Sent folder.",
   },
   {
-    q: "Can I email coaches during the beta?",
-    a: "Only approved beta accounts can email coaches from Outlook. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them. Other accounts have sending turned off and can’t connect Outlook yet. Check who the email is going to before you approve.",
+    q: "Can I email coaches?",
+    a: "Only approved accounts can email coaches from Outlook. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them. Accounts with sending turned off can’t connect Outlook. Check the address before you approve each email.",
   },
   {
     q: "What if I’m not sure my email went out?",
@@ -42,7 +42,7 @@ export const faqData = [
   },
   {
     q: "What email providers are supported?",
-    a: "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available for new connections.",
+    a: "OneCommit connects only to Outlook or Microsoft 365.",
   },
   {
     q: "What can OneCommit see in Outlook?",
@@ -60,7 +60,7 @@ export const faqData = [
   },
   {
     q: "How much does OneCommit cost?",
-    a: "OneCommit is free during the beta if you’re invited. No paid plan is active today. Any future price and terms will be shown before billing can start. Coach email is on for approved accounts only.",
+    a: "OneCommit is free by invitation. There’s no paid plan. You’ll see any future price and terms before billing starts. Only approved accounts can email coaches.",
   },
 ]
 
@@ -69,6 +69,6 @@ export const homeFaq = [
   "What is OneCommit and who is it for?",
   "How does the school matching work?",
   "Does Riley send emails without me?",
-  "Can I email coaches during the beta?",
+  "Can I email coaches?",
   "How much does OneCommit cost?",
 ].map((q) => faqData.find((item) => item.q === q)!)

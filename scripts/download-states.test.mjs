@@ -23,16 +23,16 @@ const iosUrl = `https://apps.apple.com/us/app/id${appleAppId}`
 const androidUrl = `https://play.google.com/store/apps/details?id=${androidPackage}`
 const primaryUrl = iosUrl
 const fallbackDisclosure =
-  "There’s no public download yet."
+  "Free by invitation"
 const aboutFallbackDisclosure =
-  "There’s no public download yet. Ask for an invite, or email us with questions about the beta."
+  "Request a free invitation to try OneCommit."
 const aboutConfiguredDisclosure =
-  "Tap Get the app to download it. It may not be offered on every phone or in every country."
+  "Tap Get the app to download it."
 
 const cases = [
   {
     name: "no configured URL",
-    beta: "iPhone app in development",
+    beta: null,
     values: {},
     primary: null,
     platforms: [],
@@ -40,7 +40,7 @@ const cases = [
   },
   {
     name: "invite form with no-script email fallback",
-    beta: "iPhone app in development",
+    beta: null,
     // Render only. Never submit a request or use a real store.
     values: { BETA_REQUEST_URL: "http://127.0.0.1:9/fixture", BETA_REQUEST_TOKEN: "offline-fixture" },
     primary: null,
@@ -244,7 +244,13 @@ async function runCase(state) {
       audiences.set(path, await response.text())
     }
     const homeCopy = homeHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replaceAll("<!-- -->", "")
-    assert(label(homeCopy).includes(state.beta + "."), state.name + " home platform copy")
+    assert.doesNotMatch(homeCopy, /in development|fictional schools|sample profile|coming soon/i)
+    if (state.beta) {
+      assert(label(homeCopy).includes(state.beta + "."), state.name + " home platform copy")
+    } else {
+      assert.doesNotMatch(homeCopy, /class="oc-device"/)
+      assert.match(homeCopy, /Take the app tour/)
+    }
     assert.match(homeCopy, /<section\b[^>]*\bid="app"/, "the app links need a destination without JavaScript")
     for (const [route, body] of [["/download", html], ["/about", aboutHtml], ["/parents", parentsHtml], ...audiences]) {
       const main = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0]
@@ -262,7 +268,7 @@ async function runCase(state) {
       const box = homeCopy.match(/<input\b[^>]*id="tour-invite-eligibility"[^>]*>/)?.[0]
       assert(box && /type="checkbox"/.test(box))
       assert.doesNotMatch(box, /\b(?:name|checked)\b/)
-      assert.match(homeCopy, /id="tour-email-invite"[^>]*href="mailto:admin@onecommit\.us\?subject=OneCommit%20beta%20invite/)
+      assert.match(homeCopy, /id="tour-email-invite"[^>]*href="mailto:admin@onecommit\.us\?subject=OneCommit%20invite%20request/)
     }
     const alternate = anchorBlock(homeHtml, "home_hero_alternate")
     assert.equal(Boolean(alternate), Boolean(state.alternate), state.name + " alternate visibility")
@@ -329,6 +335,7 @@ async function runCase(state) {
     assert.equal(html.includes("data-copy-address"), state.disclosure, `${state.name} email fallback visibility`)
     const inviteHeading = html.match(/<h1\b[^>]*id="access-heading"[^>]*>([^<]*)<\/h1>/)?.[1]
     assert.equal(inviteHeading, state.disclosure ? "Request an invite." : "Get OneCommit.", state.name + " access heading")
+    assert(html.includes('data-access="' + (state.disclosure ? "invitation" : "download") + '"'), state.name + " access mode")
     assert.equal(html.includes(fallbackDisclosure), state.disclosure, `${state.name} fallback disclosure visibility`)
     assert.equal(aboutHtml.includes(aboutFallbackDisclosure), state.disclosure, `${state.name} about fallback disclosure visibility`)
     assert.equal(aboutHtml.includes(aboutConfiguredDisclosure), !state.disclosure, `${state.name} about configured disclosure visibility`)

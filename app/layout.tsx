@@ -11,7 +11,7 @@ const rileyLine =
   "Tell Riley, your AI recruiting coach, what you run. Compare college teams and save your list. Only approved accounts can email coaches. You approve each email."
 const appAccessDescription = hasConfiguredDownloadUrl
   ? `Download OneCommit. ${rileyLine}`
-  : `Request OneCommit beta access. ${rileyLine}`
+  : `${rileyLine} Request an invite.`
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.onecommit.us"),

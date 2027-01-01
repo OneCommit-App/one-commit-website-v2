@@ -46,7 +46,7 @@ export function homeDownloadOptions(primary: string, ios: string, android: strin
   const platform = host === "play.google.com" ? "Android"
     : host === "apps.apple.com" || host === "testflight.apple.com" ? "iPhone" : null
   if (!platform) {
-    return { beta: primary === "/download" ? "iPhone app in development" : "Beta", platform, alternate: null }
+    return { beta: primary === "/download" ? null : "Beta", platform, alternate: null }
   }
   const other = platform === "iPhone"
     ? { platform: "Android", href: android }
@@ -75,7 +75,7 @@ export function externalLinkProps(href: string) {
 export const betaEmailBody = [
   "Hi OneCommit,",
   "",
-  "I’d like a beta invite.",
+  "I’d like an invite to OneCommit.",
   "",
   "I’m an athlete, parent or coach (pick one): ",
   "Event: ",
@@ -88,6 +88,6 @@ export const betaEmailBody = [
   "Thanks!",
 ].join("\n")
 
-export const betaEmailHref = `mailto:admin@onecommit.us?subject=${encodeURIComponent("OneCommit beta invite")}&body=${encodeURIComponent(
+export const betaEmailHref = `mailto:admin@onecommit.us?subject=${encodeURIComponent("OneCommit invite request")}&body=${encodeURIComponent(
   betaEmailBody.replaceAll("\n", "\r\n"),
 )}`

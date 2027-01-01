@@ -89,7 +89,7 @@ test("audience pages explain pilot eligibility and track both contact links", as
     "focus-visible:ring-2",
     "min-[260px]:inline",
     "min-[240px]:pt-52",
-    "Beta invites depend on capacity. Talking to us doesn’t reserve a spot.",
+    "Athletes request individual invitations.",
     "Athletes must be at least 13. Those ages 13–17 need a parent or guardian’s permission to sign up.",
     "OneCommit doesn’t verify it.",
     '{isCoachPage ? "A coach invitation" : "An adult pilot conversation"} does not replace that permission.',
@@ -181,28 +181,14 @@ test("public product surfaces do not promise inbox providers the app does not cu
     assert.ok(!paths.includes(legalPath), `legal policy text must stay outside the current-capability scan: ${legalPath}`)
   }
 
-  assert.match(
-    productCopy,
-    /Outlook\/Microsoft 365 is currently the only inbox option offered in the beta app/i,
-    "public product copy must identify the inbox provider currently offered",
-  )
-  assert.match(
-    productCopy,
-    /Gmail is not currently available/i,
-    "public product copy must disclose that Gmail is unavailable",
-  )
-
-  const copyWithoutApprovedGmailBoundary = productCopy.replace(/Gmail is not currently available/gi, "")
-  assert.doesNotMatch(
-    copyWithoutApprovedGmailBoundary,
-    /\bgmail\b/i,
-    "Gmail may appear only in the unavailability boundary",
-  )
-  assert.doesNotMatch(
-    productCopy,
-    /\bgmail\s*(?:\+|and|or|\/)\s*(?:outlook|microsoft(?:\s*365)?)/i,
-    "public product copy must not present Gmail and Outlook/Microsoft 365 as jointly available",
-  )
+  for (const path of [
+    "app/download/page.tsx", "app/about/page.tsx", "app/support/page.tsx",
+    "app/parents/page.tsx", "components/faq-data.ts", "lib/pricing-page.ts",
+  ]) {
+    assert.ok(paths.includes(path))
+    assert.match(sources[paths.indexOf(path)], /OneCommit connects only to Outlook or Microsoft 365\./, path)
+  }
+  assert.doesNotMatch(productCopy, /\bgmail\b/i, "public product copy should name only the supported inbox")
 
   const faq = await source("components/faq-data.ts")
   assert.doesNotMatch(faq, /currently supported for your account|if no option appears/i)

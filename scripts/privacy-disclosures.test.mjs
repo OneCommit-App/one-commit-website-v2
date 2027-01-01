@@ -39,10 +39,10 @@ test("both audiences can distinguish fit estimates, test mail and what the beta 
   for (const [reader, text] of Object.entries(families)) {
     for (const fact of [
       /Estimates get no fit label/, /too little data for a score/,
-      /Only approved beta accounts can email coaches/, /Some accounts are only for testing, so their emails go to a test inbox and no coach gets them/,
+      /Only approved accounts can email coaches/, /Some accounts are only for testing, so their emails go to a test inbox and no coach gets them/,
       /sending turned off/, /30 seconds to undo/, /no paid plan/i,
     ]) assert.match(text, fact, `${reader} explanation missing ${fact}`)
-    assert.doesNotMatch(text, /sorts each school into|every coach email .*goes from your own Outlook/i)
+    assert.doesNotMatch(text, /Only approved beta accounts can email coaches|sorts each school into|every coach email .*goes from your own Outlook/i)
   }
   assert.match(families.athletes, /Open Settings in the app\.\n2\. Find your connected email and disconnect it\./)
 })
@@ -131,10 +131,13 @@ test("no page promises an app step that some versions don't have", async () => {
   }
 })
 
-test("the recording discloses a sample account and never asks the visitor for personal data", async () => {
-  const tour = await source("components/product-tour.tsx")
-  assert.match(tour, /<figcaption>Sample profile · Fictional schools/)
-  assert.doesNotMatch(tour, /HoldToSend|practice sending|fetch\(|<form|<textarea|<input|contentEditable|localStorage|sessionStorage|getUserMedia|sendBeacon/i)
+test("the app tour describes recorded screens without collecting visitor data", async () => {
+  for (const file of ["components/product-tour.tsx", "components/riley/riley-steps.tsx", "components/pace-comparison.tsx"]) {
+    const tour = await source(file)
+    assert.match(tour, /<video\b[^>]*data-recording=""[^>]*data-src=[^>]*\/recordings\//, file)
+    assert.match(tour, /<figcaption className="sr-only">[^<]+<\/figcaption>/, file)
+    assert.doesNotMatch(tour, /HoldToSend|practice sending|fetch\(|<form|<textarea|<input|contentEditable|localStorage|sessionStorage|getUserMedia|sendBeacon|SpeechRecognition|MediaRecorder|document\.cookie/i, file)
+  }
 })
 
 test("privacy policy discloses Riley voice interactions", async () => {
@@ -278,6 +281,13 @@ test("a request is not an invitation and some pilots are limited to adults", asy
   for (const text of [download, support, families.parents, families.athletes]) {
     assert.match(text, /Some pilots are for athletes 18 and older/)
     assert.match(text, /AI consent/)
+  }
+  for (const page of ["app/riley/page.tsx", "app/how-it-works/page.tsx"]) {
+    const text = (await source(page)).replace(/\s+/g, " ")
+    assert.match(text, /at least 13.*parent or guardian’s permission.*18 and older.*agree to AI use/, page)
+    assert.match(text, /OneCommit connects only to Outlook or Microsoft 365\./, page)
+    assert.match(text, /whole mailbox/, page)
+    assert.match(text, /test inbox/, page)
   }
   assert.match(form, /We received your request/)
   assert.doesNotMatch(form, /We didn’t save anything about you/)

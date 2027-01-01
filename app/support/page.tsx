@@ -27,7 +27,7 @@ const supportSections = [
     body: (
       <>
         <p className={`mb-4 ${bodyClass}`}>
-          The fastest way to reach us is email. Send the issue, account email, and any useful screenshots.
+          Include your account email and what you were trying to do. Hide personal details in screenshots.
         </p>
         <TrackedLink
           href="mailto:admin@onecommit.us"
@@ -46,23 +46,23 @@ const supportSections = [
     body: (
       <ul className={`list-disc space-y-3 pl-5 ${bodyClass}`}>
         <li>
-          <strong className="font-semibold text-ink">Paid plans:</strong>{" "}
-          None are active today. The app is free during the beta if you’re invited, and coach email is on for approved accounts only. Future terms would appear before billing can start. See{" "}
+          <strong className="font-semibold text-ink">Free by invitation.</strong>{" "}
+          There’s no paid plan. You’ll see any future price and terms before billing starts. See{" "}
           <Link href="/pricing" className={inlineLinkClass}>pricing</Link>.
         </li>
         <li>
-          <strong className="font-semibold text-ink">Account changes:</strong>{" "}
-          {"Email support if you need to change the email tied to your account."}
+          <strong className="font-semibold text-ink">Change your email.</strong>{" "}
+          Contact support to update the address on your account.
         </li>
         <li>
-          <strong className="font-semibold text-ink">Future refunds:</strong>{" "}
+          <strong className="font-semibold text-ink">Refunds.</strong>{" "}
           If a paid plan becomes available, email{" "}
           <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_refunds" className={inlineLinkClass}>admin@onecommit.us</TrackedLink>{" "}
           within 7 days of a charge and we’ll review your request. Refunds are discretionary unless required by law. The{" "}
           <Link href="/terms" className={inlineLinkClass}>Terms</Link> have the details.
         </li>
         <li>
-          <strong className="font-semibold text-ink">Delete your account:</strong>{" "}
+          <strong className="font-semibold text-ink">Delete your account.</strong>{" "}
           In the app, open Settings and choose Delete account, or follow the{" "}
           <Link href="/delete-account" className={inlineLinkClass}>account deletion instructions</Link> to request deletion by email.
         </li>
@@ -76,12 +76,12 @@ const supportSections = [
         <li>Enter your birthday and review the Terms and Privacy Policy before signing up. You must be 13 or older. At 13–17, get a parent or guardian’s permission first. Some pilots are for athletes 18 and older.</li>
         <li>The app asks for your AI consent before you can use the recruiting tools. Check the marks, grades and college preferences in your profile.</li>
         <li>
-          You can connect Outlook if you have coach email access or an eligible test account. On a test account, mail goes to a test inbox. For new connections,
-          Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.
+          OneCommit connects only to Outlook or Microsoft 365.
+          You can connect Outlook if you have coach email access or an eligible test account. On a test account, mail goes to a test inbox.
           Microsoft’s permissions cover your whole mailbox.{" "}
           <Link href="/parents#outlook-access" className={inlineLinkClass}>Check what OneCommit can read and save</Link> before connecting.
         </li>
-        <li>Read each draft and check who it’s going to. We turn on sending one account at a time. If the status is unclear, check your Outlook Sent folder before trying again.</li>
+        <li>Only approved accounts can email coaches. Check the recipient and draft before you approve each email. If the status is unclear, check your Outlook Sent folder before trying again.</li>
         <li>Use in-app help or email support if access, profile, or inbox setup gets stuck.</li>
       </ol>
     ),
@@ -100,15 +100,14 @@ const supportSections = [
     heading: "Common questions",
     body: (
       <p className={bodyClass}>
-        Most product questions are answered on our{" "}
+        Check the{" "}
         <Link href="/faq" className={inlineLinkClass}>
           FAQ
         </Link>
-        {". If you can’t find what you’re looking for, email us at "}
+        {" or email "}
         <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_common_questions" className={inlineLinkClass}>
           admin@onecommit.us
-        </TrackedLink>
-        {" and we’ll get back to you."}
+        </TrackedLink>.
       </p>
     ),
   },
@@ -116,11 +115,11 @@ const supportSections = [
     heading: "Report a bug or ask for a feature",
     body: (
       <p className={bodyClass}>
-        {"We’re a small team and we listen. Email "}
+        Email{" "}
         <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="support_bug_report" className={inlineLinkClass}>
           admin@onecommit.us
         </TrackedLink>{" "}
-        with a description and (if relevant) a screenshot.
+        with what happened and what you expected.
       </p>
     ),
   },
@@ -128,7 +127,7 @@ const supportSections = [
     heading: "Privacy & data",
     body: (
       <p className={bodyClass}>
-        {"We take privacy seriously. We don’t sell or rent your profile, outreach, or coach replies. Read our full "}
+        We don’t sell or rent your profile, outreach or coach replies. Read our{" "}
         <Link href="/privacy" className={inlineLinkClass}>
           Privacy Policy
         </Link>{" "}
@@ -150,7 +149,7 @@ export default function SupportPage() {
               How can we help?
             </h1>
             <p className={`mt-6 max-w-xl ${lede}`}>
-              We’re a small team building OneCommit for high school athletes. Tell us what’s wrong and we’ll help.
+              Get help with your account, race results or coach emails.
             </p>
           </div>
         </section>

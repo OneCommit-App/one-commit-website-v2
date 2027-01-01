@@ -11,6 +11,33 @@ const selectors = { video: "video[data-recording]", pause: "button[data-motion]"
 const active = (page, index) => page.locator(`[data-shot="${index}"] button[data-motion]`)
 const player = (page, index) => page.locator(selectors.video).nth(index)
 
+// Inactive sticky figures are temporarily inert. Their captions must still be
+// present and clipped, ready for the active figure or a scripts-off visit.
+async function checkCaptions(page, expected) {
+  const figures = await page.locator(selectors.video).evaluateAll(videos => videos.map(video => {
+    const figure = video.closest("figure")
+    const caption = figure.querySelector(":scope > figcaption")
+    const rect = caption?.getBoundingClientRect()
+    return {
+      clip: video.dataset.src,
+      count: figure.querySelectorAll("figcaption").length,
+      text: caption?.textContent.trim(),
+      copy: figure.textContent,
+      clipped: caption?.matches(".sr-only") && rect.width > 0 && rect.width <= 1 && rect.height > 0 && rect.height <= 1,
+      accessible: caption && !caption.closest('[hidden],[aria-hidden="true"]') &&
+        (figure.hasAttribute("data-inactive") || (!caption.closest("[inert]") && getComputedStyle(caption).visibility === "visible")),
+    }
+  }))
+  assert.deepEqual(figures.map(f => f.clip), expected.map(id => "/recordings/" + id + ".mp4"))
+  assert.equal(new Set(figures.map(f => f.text)).size, expected.length, "each screen needs its own description")
+  for (const figure of figures) {
+    assert.equal(figure.count, 1, figure.clip)
+    assert(figure.clipped && figure.accessible, "expected a screen-reader caption for " + figure.clip)
+    assert(figure.text.length > 60, figure.clip)
+    assert.doesNotMatch(figure.copy, /\b(?:sample|fictional|preview|app recording)\b/i, figure.clip)
+  }
+}
+
 async function jump(page, index, narrow = false) {
   const region = narrow ? "shot" : "chapter"
   await page.locator(`[data-${region}="${index}"]`).evaluate(el =>
@@ -80,7 +107,12 @@ if (source) {
       if (kind !== "static" && kind !== "unsupported") await page.locator(story ? "#riley-story[data-enhanced]" : "#app[data-enhanced]").waitFor()
       assert.equal(await page.locator("main video").count(), story ? answers.length : steps.length)
       assert.equal(await page.locator("[data-film], video[autoplay], video[controls], main iframe").count(), 0)
-      assert.equal(await page.locator("figcaption").filter({ hasText: story ? "App recording" : "Fictional schools" }).count(), story ? answers.length : steps.length)
+      await checkCaptions(page, story ? answers : steps)
+      if (!story && await page.locator('[data-funnel-source="home_hero"]').getAttribute("href") === "/download") {
+        const opening = page.locator('[data-chapter="0"]')
+        assert.equal(await opening.locator(".oc-device").count(), 0)
+        assert.doesNotMatch(await opening.textContent(), /\b(?:beta|iOS|iPhone|in development|coming soon|preview|limited access)\b/i)
+      }
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await verify(page, clips)
       assert.deepEqual(faults, [])
@@ -231,7 +263,10 @@ if (source) {
               return Math.abs(stop.top - nav.bottom) < 1.5
             })
             const scene = await page.locator('[data-shot="0"]').evaluate(el => ({
-              end: el.querySelector("figcaption").getBoundingClientRect().bottom,
+              end: Math.max(
+                el.querySelector("video").getBoundingClientRect().bottom,
+                el.querySelector("button[data-motion]").getBoundingClientRect().bottom,
+              ),
               next: el.nextElementSibling.querySelector(".oc-copy").getBoundingClientRect().top,
             }))
             assert(scene.end < height && scene.next >= height, JSON.stringify(scene))
@@ -335,7 +370,6 @@ if (source) {
           for (let i = 0; i < steps.length; i++) {
             await jump(page, i, true)
             assert(await player(page, i).isVisible())
-            assert(await page.locator(`[data-shot="${i}"] figcaption`).isVisible())
           }
           await posters(page, false, kind === "static")
           assert.equal(clips.size, 0)
@@ -383,6 +417,7 @@ if (source) {
         await fixture(393, 852, kind, async (page, clips) => {
           clips.clear()
           await page.goto(base + "/how-it-works")
+          await checkCaptions(page, ["pace"])
           const clip = page.locator("[data-comparison] video")
           const toggle = page.locator("[data-comparison] [data-motion]")
           assert.equal(await clip.getAttribute("poster"), "/recordings/pace.webp")

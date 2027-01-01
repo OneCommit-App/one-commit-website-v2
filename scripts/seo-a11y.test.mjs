@@ -127,20 +127,33 @@ test("secondary pages have one app link and only Meet Riley adds its own native 
     assert.doesNotMatch(page, /<video\b|<iframe\b|<ProductTour\b/, file)
     assert.doesNotMatch(page, simulatedDemo, file)
     assert.equal(page.includes("<RileySteps>"), file === "app/riley/page.tsx", file)
+    if (file === "app/riley/page.tsx" || file === "app/how-it-works/page.tsx") {
+      assert.doesNotMatch(page, /\b(?:sample|fictional|preview|coming soon|in development|availability varies|access is limited)\b/i, file)
+    }
   }
   const steps = await source("components/riley/riley-steps.tsx")
   assert.doesNotMatch(steps, simulatedDemo)
   assert.doesNotMatch(steps, /<iframe\b|<ProductTour\b|<textarea|<input|contentEditable|getUserMedia|fetch\(/)
   assert.match(steps, /return attachTour\(root\.current\)/)
   assert.match(steps, /<button\b[^>]*data-motion[^>]*aria-label="Pause videos"/)
-  assert.match(steps, /<figcaption>Sample profile · App recording/)
-  assert.match(steps, /\{example\.description\}/)
+  assert.match(steps, /<figcaption className="sr-only">\{example\.description\}<\/figcaption>/)
+  const captions = [...steps.matchAll(/\bdescription: "([^"]+)"/g)].map(m => m[1])
+  assert.equal(captions.length, 2)
+  assert.match(captions[0], /outdoor 800m.*1:56\.00.*Talk to Riley.*Type instead/)
+  assert.match(captions[1], /open Team.*profile.*highlights.*trains together/)
   assert.deepEqual([...steps.matchAll(/id: "([a-z]+)"/g)].map(m => m[1]), ["talk", "preferences"])
   assert.ok(steps.includes('data-src={`/recordings/${example.clip}.mp4`}'))
   assert.ok(steps.includes('poster={`/recordings/${example.clip}.webp`}'))
   assert.deepEqual([...steps.matchAll(/clip: "([a-z]+)"/g)].map(m => m[1]), ["goals", "team"])
   assert.doesNotMatch(steps, /Typed setup|Hugh types|type, or speak/i)
   assertValidRecordings(steps)
+})
+
+test("the comparison has its own accessible description and independent motion control", async () => {
+  const comparison = await source("components/pace-comparison.tsx")
+  assertValidRecordings(comparison)
+  assert.match(comparison, /<button\b[^>]*data-motion[^>]*aria-label="Pause videos"/)
+  assert.match(comparison, /<\/button>\s*<figcaption className="sr-only">[^<]*1:55.*800m.*five estimated ranges.*saved 1:56.*four\.\s*<\/figcaption>/)
 })
 
 test("Explore links to the same real app section without a practice interaction", async () => {
@@ -161,15 +174,16 @@ test("the homepage pairs local recordings with text, posters and a global motion
   assert.match(tour, /return attachTour\(root\.current\)/)
   assert.ok(tour.includes('data-src={`/recordings/${scene.id}.mp4`}'))
   assert.ok(tour.includes('poster={`/recordings/${scene.id}.webp`}'))
-  assert.match(tour, /<figcaption>[^<]*<span className="sr-only">[^<]*\{scene\.description\}<\/span><\/figcaption>/)
+  assert.match(tour, /<figcaption className="sr-only">\{scene\.description\}<\/figcaption>/)
   const scenes = Array.from(tour.matchAll(/\bid: "([a-z]+)"[\s\S]*?\bdescription: "([^"]+)"/g))
   assert.deepEqual(scenes.map(([, id]) => id), recordings)
+  assert.equal(new Set(scenes.map(([, , text]) => text)).size, recordings.length)
   for (const [, id, description] of scenes) assert(description.length > 60, id)
   assert.match(scenes[0][2], /finds an 800m in 1:56 and a 1600m in 4:22/)
   assert.match(scenes[1][2], /Talk to Riley is the main action.*Type instead.*voice welcome/)
   assert.match(scenes[2][2], /Tap Team.*original words.*training together/)
   assert.match(scenes[3][2], /Review your profile.*800m result.*3\.8 GPA.*biology.*Midwest.*D3.*highlights biology/)
-  assert.match(scenes[4][2], /reveals five fictional schools.*reason/)
+  assert.match(scenes[4][2], /reveals five schools.*reason.*Cedarveil.*800m.*Juniper Ferry.*biology.*Windrove.*Midwest/)
   assert.match(scenes[5][2], /estimated freshman ranges.*outdoor 800m time of 1:56.00/)
   assert.match(scenes[6][2], /faster 800m time.*reset.*without editing.*personal best/)
   assert.match(scenes[7][2], /Open a saved school from Journey.*GPA/)
@@ -178,6 +192,7 @@ test("the homepage pairs local recordings with text, posters and a global motion
 })
 
 function assertValidRecordings(tour) {
+  assert.doesNotMatch(tour, /\b(?:sample|fictional|preview|app recording)\b/i)
   const videos = tour.match(/<video\b[^>]*>/g) || []
   assert(videos.length > 0)
   for (const video of videos) {

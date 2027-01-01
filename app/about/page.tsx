@@ -18,8 +18,8 @@ export const metadata = pageMetadata({
 })
 
 const distributionFact = hasConfiguredDownloadUrl
-  ? "Tap Get the app to download it. It may not be offered on every phone or in every country."
-  : "There’s no public download yet. Ask for an invite, or email us with questions about the beta."
+  ? "Tap Get the app to download it."
+  : "Request a free invitation to try OneCommit."
 
 export default function AboutPage() {
   return (
@@ -52,22 +52,29 @@ export default function AboutPage() {
             <div>
               <h2 id="principles-heading" className={h3Section}>You choose the schools</h2>
               <p className="mt-3 max-w-prose leading-relaxed text-ink-soft">
-                OneScore helps you compare teams. No score can promise admission, a roster spot or a reply.
+                OneScore compares your marks, grades, major and preferred region with each school.
               </p>
               <Link href="/how-it-works" className={textLink}>How OneCommit works</Link>
             </div>
             <div>
               <h2 id="beta-heading" className={h3Section}>You approve each email</h2>
               <p className="mt-3 max-w-prose leading-relaxed text-ink-soft">
-                With your permission, Riley can help draft messages on approved accounts. Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.
+                With your permission, Riley can help draft messages on approved accounts. OneCommit connects only to Outlook or Microsoft 365.
               </p>
             </div>
             <div>
-              <h2 id="accountability-heading" className={h3Section}>Ask us about access</h2>
-              <p className="mt-3 max-w-prose leading-relaxed text-ink-soft">The beta has limited room. {distributionFact}</p>
-              <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="about_contact" className={textLink}>
-                admin@onecommit.us
-              </TrackedLink>
+              <h2 id="accountability-heading" className={h3Section}>Get started</h2>
+              <p className="mt-3 max-w-prose leading-relaxed text-ink-soft">
+                {hasConfiguredDownloadUrl ? distributionFact : (
+                  <Link href="/download" prefetch={false} className={textLink}>{distributionFact}</Link>
+                )}
+              </p>
+              <p className="text-ink-soft">
+                Questions?{" "}
+                <TrackedLink href="mailto:admin@onecommit.us" eventName="support_click" eventSource="about_contact" className={textLink}>
+                  admin@onecommit.us
+                </TrackedLink>
+              </p>
               <nav aria-label="Help and policies" className="flex flex-wrap gap-x-5">
                 <Link href="/support" className={textLink}>Support</Link>
                 <Link href="/privacy" className={textLink}>Privacy</Link>

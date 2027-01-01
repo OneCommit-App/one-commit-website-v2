@@ -101,6 +101,7 @@ export function requireConfiguredAbout(html) {
     .replace(/\s+/g, " ")
     .toLowerCase()
   if (!copy.includes("tap get the app to download it.") ||
+      copy.includes("request a free invitation") || copy.includes("free by invitation") ||
       copy.includes("no public download yet") || copy.includes("public app download links are not configured yet")) {
     throw new Error("About page does not reflect the configured download state")
   }

@@ -342,7 +342,7 @@ test("the new pages stay inside what the beta does", async () => {
     path.join(root, "lib", "faq-page.ts"),
     ...(await Promise.all(["app/riley", "app/how-it-works", "app/faq", "app/guides", "components/riley"].map(sourceFiles))).flat(),
   ]
-  const inboxLimit = /Outlook\/Microsoft 365 is currently the only inbox option\s+offered in the beta app\. Gmail is not currently available\./
+  const inboxLimit = /OneCommit connects only to Outlook or Microsoft 365\./
   const text = new Map(await Promise.all(files.map(async (file) => [file, (await readFile(file, "utf8")).replace(/\s+/g, " ")])))
   for (const [file, source] of text) {
     assert.doesNotMatch(
@@ -350,13 +350,13 @@ test("the new pages stay inside what the beta does", async () => {
       /while you sleep|overnight|automatically (?:sends|emails)|guaranteed|testimonial|reply rate|human coach|free forever/i,
       `${path.relative(root, file)} makes a claim the beta can't back`,
     )
-    assert.doesNotMatch(source.replace(/Gmail is not currently available/g, ""), /Gmail/, `${path.relative(root, file)} must not offer Gmail`)
+    assert.doesNotMatch(source, /Gmail/i, `${path.relative(root, file)} must not offer Gmail`)
   }
   for (const page of ["app/riley/page.tsx", "app/how-it-works/page.tsx"]) {
     assert.match(text.get(path.join(root, page)), inboxLimit, `${page} must state the inbox limit`)
   }
   assert.ok(allFaqs.some(({ a }) => a.startsWith("No. Riley is AI.")), "the FAQ must say Riley is AI")
-  assert.ok(allFaqs.some(({ a }) => a.startsWith("Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available")), "the FAQ must state the inbox limit")
+  assert.ok(allFaqs.some(({ a }) => inboxLimit.test(a)), "the FAQ must state the inbox limit")
   assert.equal(new Set(allFaqs.map(({ q }) => q)).size, allFaqs.length, "ask each question once")
 })
 

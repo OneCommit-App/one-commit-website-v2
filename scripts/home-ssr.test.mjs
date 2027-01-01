@@ -26,7 +26,7 @@ function checkTour(tour) {
     ["goals", /Talk to Riley is the main action.*Type instead.*voice welcome/],
     ["team", /Tap Team.*original words.*training together/],
     ["profile", /Review your profile.*800m result.*3\.8 GPA.*biology.*Midwest.*D3.*highlights biology/],
-    ["picks", /reveals five fictional schools.*reason/],
+    ["picks", /reveals five schools.*reason.*Cedarveil.*800m.*Juniper Ferry.*biology.*Windrove.*Midwest/],
     ["shortlist", /estimated freshman ranges.*outdoor 800m time of 1:56.00/],
     ["pace", /faster 800m time.*reset.*without editing.*personal best/],
     ["journey", /Open a saved school from Journey.*GPA/],
@@ -34,6 +34,7 @@ function checkTour(tour) {
   ];
   const chapters = tour.match(/<div\b[^>]* data-chapter="[^"]*"[^>]*>/g) || [];
   const shots = tour.match(/<figure\b[^>]* data-shot="\d+"[^>]*>[\s\S]*?<\/figure>/g) || [];
+  const descriptions = new Set();
   assert.equal(chapters.length, scenes.length);
   assert.equal(shots.length, scenes.length);
   assert.equal((tour.match(/<video\b/g) || []).length, scenes.length);
@@ -60,8 +61,11 @@ function checkTour(tour) {
     }
     assert.doesNotMatch(video, /\s(?:src|autoplay|controls)\b/i, `${id} must wait for visibility and motion consent`);
 
-    const caption = shot.match(/<figcaption>Sample profile · Fictional schools<span class="sr-only">([^<]+)<\/span><\/figcaption>/);
-    assert(caption, `${id} needs a visible sample label and an accessible description`);
+    assert.equal((shot.match(/<figcaption\b/g) || []).length, 1, id);
+    const caption = shot.match(/<figcaption class="sr-only">([^<]+)<\/figcaption>/);
+    assert(caption, id + " needs a screen-reader description in the server HTML");
+    assert(!descriptions.has(caption[1]), id + " repeats another screen’s description");
+    descriptions.add(caption[1]);
     assert.match(caption[1], description, id);
     assert.match(shot, /<\/figcaption>\s*<\/figure>$/, "place the caption last in the figure");
     const buttons = shot.match(/<button\b[^>]*>/g) || [];
@@ -151,6 +155,7 @@ try {
   const proof = tour.indexOf('data-home-product-proof="true"');
   assert(proof > tour.indexOf('data-home-value-proposition="true"') && proof > 0, "product proof must follow the hero copy");
   const first = tour.slice(0, proof);
+  assert.doesNotMatch(textContent(tour), /\b(?:sample|fictional|preview|app recording|coming soon|in development)\b/i);
   assert.match(first, /data-home-value-proposition="true"/);
   assert.match(first, /data-funnel-source="home_hero"/);
   assert.doesNotMatch(nav + tour, /style="[^"]*opacity:\s*0/, "navigation, copy and posters must be visible before hydration");
@@ -226,7 +231,9 @@ try {
     assert.doesNotMatch(markup, /iPhone app in development|Request Beta Access|Request an invite/);
   } else {
     assert.equal(storeLinks.size, 0);
-    assert.match(markup, /iPhone app in development\./);
+    assert.doesNotMatch(first, /\boc-device\b/, "the invite path has no download platform label");
+    assert.doesNotMatch(textContent(first), /\b(?:iPhone|iOS|beta|availability varies|limited access|access is limited)\b/i);
+    assert.doesNotMatch(textContent(markup), /request a beta invite|spots are limited|beta is free during development/i);
     assert.equal(primaryDownloadUrl, "/download");
     for (const action of actions) {
       assert.match(action, / href="\/download"/);
@@ -241,7 +248,6 @@ try {
     "Hey athlete, I found your races.",
     "Tell me a little bit about yourself.",
     "D1, D2, D3, NAIA or JUCO?",
-    "Sample profile · Fictional schools",
     "Your AI recruiting coach",
     "I found five schools.",
     "Your 1:56 stays on your profile.",
@@ -268,9 +274,16 @@ try {
     assert(byTopic.has(link[1]) && link[0].includes(' href="'), "broken reader link " + link[1]);
   }
   const access = byTopic.get("access");
-  assert.match(access, /<summary>Who can (?:request an invite|join)\?.*at least 13.*13–17.*permission from a parent or guardian.*18\+ only.*agree to AI use/);
+  assert.match(access, /<summary>Who can (?:request an invite|join)\?.*at least 13.*13–17.*permission from a parent or guardian/);
+  if (access.includes("data-tour-invite=")) {
+    const box = access.match(/<input\b[^>]*id="tour-invite-eligibility"[^>]*>/)?.[0];
+    assert.match(box, /type="checkbox"/);
+    assert.doesNotMatch(box, /\schecked\b/);
+    assert.match(access, /<label for="tour-invite-eligibility">.*permission from a parent or guardian.*<\/label>/);
+    assert.match(access, /<a\b[^>]*id="tour-email-invite"[^>]*href="mailto:[^"]+"[^>]*>Open email draft/);
+  }
   assert.match(access, /href="\/download"/);
-  assert.match(byTopic.get("parents"), /<summary>What should parents know\?.*href="\/parents"/);
+  assert.match(byTopic.get("parents"), /<summary>What should parents know\?.*13–17.*permission.*approves each email.*href="\/parents"/);
   assert.match(byTopic.get("privacy"), /<summary>What can OneCommit see\?.*Outlook.*whole mailbox.*OpenAI can receive.*emails with coaches/);
   assert.match(byTopic.get("privacy"), /href="\/parents#outlook-access"/);
   assert.match(byTopic.get("faq"), /href="\/faq"/);

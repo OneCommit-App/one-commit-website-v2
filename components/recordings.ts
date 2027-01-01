@@ -295,7 +295,6 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     root.style.setProperty('--run-roll', (moving ? position * (1.7 - 1.7 * detail) - 5 * transit : 0).toFixed(2) + 'deg')
     root.style.setProperty('--run-glow', (50 + 25 * position) + '%')
     root.style.setProperty('--run-drift', ((moving ? Math.min(1, Math.max(-1, distance)) : 0) * -40).toFixed(1) + 'px')
-    root.style.setProperty('--run-caption', String(moving ? 1 - ease(clamp(detail * 2)) : 1))
     root.style.setProperty('--run-fade', String(1 - ease(clamp((Math.abs(distance) - .21) / .28)) * (moving && !expanded ? 1 : 0)))
     root.style.setProperty('--run-copy', (moving ? innerHeight * .42 * Math.max(-.5, Math.min(.5, distance)) : 0).toFixed(1) + 'px')
   }
@@ -325,7 +324,7 @@ function followRunner(root: HTMLElement, chapters: HTMLElement[], shots: HTMLEle
     if (!next) return stop()
     const box = next.getBoundingClientRect()
     const initial = scrollY
-    // The phone and its caption own this stop. Anchor to the actual bottom
+    // The whole phone owns this stop. Anchor to the actual bottom
     // of the nav so no piece of the previous answer peeks out underneath it.
     const offset = finish || reveal ? navigation?.getBoundingClientRect().height ?? 0
       : compact() ? 48 : 0

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode, type S
 import { ArrowDown, AudioLines, Pause, Play } from "lucide-react"
 import { attachTour } from "@/components/recordings"
 
-// A visual reading cue for the sample answer. The recording is silent.
+// A visual reading cue for the athlete’s answer. The recording is silent.
 function AnswerWave() {
   return (
     <svg className="riley-wave" aria-hidden="true" viewBox="0 0 94 26" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -57,7 +57,7 @@ const examples = [
       </div>
       <a href="#preferences" className="riley-continue"><ArrowDown size={17} aria-hidden /> See what Riley heard</a>
     </>,
-    description: "Riley shows your confirmed outdoor 800m time of 1:56.00. You can talk to Riley on supported devices and accounts, or type instead.",
+    description: "Riley shows your confirmed outdoor 800m time of 1:56.00. The main button says Talk to Riley, with Type instead below it.",
   },
   {
     id: "preferences", clip: "team",
@@ -109,7 +109,7 @@ export default function RileySteps({ children }: { children: ReactNode }) {
             <button data-motion="" type="button" aria-label="Pause videos">
               <Pause size={16} aria-hidden fill="currentColor" /><Play size={16} aria-hidden fill="currentColor" />
             </button>
-            <figcaption>Sample profile · App recording<span className="sr-only">. {example.description}</span></figcaption>
+            <figcaption className="sr-only">{example.description}</figcaption>
           </figure>
         </Fragment>
       ))}

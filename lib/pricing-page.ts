@@ -1,21 +1,21 @@
 // Keep what the site says about price in one place, so every page says the same thing.
 export const priceSummary =
-  "There is no paid plan, no checkout and no published price today. If a paid plan is introduced later, the terms and the price will be shown before anything can be billed."
+  "There is no paid plan, no checkout and no published price today. You’ll see any future price and terms before anything can be billed."
 
 export const accessSummary =
-  "Access is invite-only and depends on capacity. Coach email access is limited during the beta."
+  "With coach email access, you can ask Riley to draft your first message."
 
 export const betaOffer = {
-  name: "Free beta",
+  name: "Free by invitation",
   price: "0",
   priceCurrency: "USD",
-  description: "Free, invite-only beta. No paid plan is active today. Coach email access is limited during the beta.",
+  description: "Free by invitation. No paid plan is active today. Only approved accounts can email coaches.",
 } as const
 
 export const pricingFaq = [
   {
     q: "Which email accounts work?",
-    a: "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
+    a: "OneCommit connects only to Outlook or Microsoft 365.",
   },
   {
     q: "Can I email coaches?",

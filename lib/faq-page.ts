@@ -19,8 +19,8 @@ export const faqGroups: FaqGroup[] = [
       shared("What is OneCommit and who is it for?"),
       {
         q: "How do I get access?",
-        a: "Request an invite. Spots are limited. If we can offer you a spot, we’ll email you.",
-        link: { href: "/download", label: "App access" },
+        a: "Confirm your age and request a free invitation. If we can offer you a spot, we’ll email you.",
+        link: { href: "/download", label: "Request an invite" },
       },
       shared("How much does OneCommit cost?", { href: "/pricing", label: "See pricing and refund terms" }),
       {
@@ -79,7 +79,7 @@ export const faqGroups: FaqGroup[] = [
     id: "inbox",
     title: "Outlook and privacy", short: "Email & privacy",
     items: [
-      shared("Can I email coaches during the beta?"),
+      shared("Can I email coaches?"),
       shared("What email providers are supported?"),
       shared("What if I’m not sure my email went out?"),
       shared("What can OneCommit see in Outlook?", { href: "/privacy", label: "Read the privacy policy" }),

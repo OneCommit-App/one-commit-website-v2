@@ -69,7 +69,7 @@ test("an unrelated store link cannot hide missing or mismatched CTA targets", ()
 })
 
 test("home platform claims follow the primary store, including overrides and TestFlight", () => {
-  assert.equal(homeDownloadOptions("/download", "", "").beta, "iPhone app in development")
+  assert.equal(homeDownloadOptions("/download", "", "").beta, null)
   for (const [url, platform] of [[apple, "iPhone"], [invite, "iPhone"], [play, "Android"]]) {
     const single = homeDownloadOptions(url, "", "")
     assert.equal(single.beta, platform + " beta")
@@ -125,8 +125,8 @@ test("both stores need a matching alternate destination alongside the primary", 
 })
 
 test("About needs the current, visible download disclosure without conflicting invite copy", () => {
-  const ready = "Tap Get the app to download it. It may not be offered on every phone or in every country."
-  const fallback = "There’s no public download yet. Ask for an invite, or email us with questions about the beta."
+  const ready = "Tap Get the app to download it."
+  const fallback = "Request a free invitation to try OneCommit."
   requireConfiguredAbout("<li>" + ready + "</li><script>" + fallback + "</script>")
   for (const html of ["", fallback, ready + " " + fallback, "<script>" + ready + "</script>"]) {
     assert.throws(() => requireConfiguredAbout(html), /About page/)
@@ -270,7 +270,7 @@ test("download labels and film pages initialize without URL.canParse", async () 
 
 test("an invitation anchor must be reachable and never satisfies the store release check", () => {
   const header = '<a href="#request-access" data-funnel-source="download_header" data-funnel-event="download_click">Request Access</a>'
-  const group = '<div role="group" id="request-access" tabindex="-1">Request beta access</div>'
+  const group = '<div role="group" id="request-access" tabindex="-1">Request an invite</div>'
   const actions = storeActions(header + group, "/download")
   assert.equal(actions.size, 0)
   assert.throws(() => requireStoreActions(new Map([["/download", actions]])), /Missing/)

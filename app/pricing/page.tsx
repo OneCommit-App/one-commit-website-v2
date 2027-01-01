@@ -11,7 +11,7 @@ import { accessSummary, priceSummary, pricingFaq } from "@/lib/pricing-page"
 
 export const metadata = pageMetadata({
   title: "Pricing",
-  description: "OneCommit is free during the beta. There is no paid plan today, and any future price will be shown before billing can start.",
+  description: "OneCommit is free by invitation. Compare your marks with college teams and save your shortlist. No credit card required.",
   path: "/pricing",
 })
 
@@ -26,7 +26,7 @@ export default function PricingPage() {
         <section aria-labelledby="plans-heading" id="pricing-heading" className={`${container} grid gap-10 lg:grid-cols-2 lg:gap-20`}>
           <div className="text-center lg:text-left">
             <h1 id="plans-heading" className="mx-auto max-w-[12ch] text-balance text-[clamp(2.75rem,6vw,5rem)] font-bold leading-none tracking-[-0.055em] text-ink lg:mx-0">
-              Free during the beta.
+              Free by invitation.
             </h1>
             <p className={`${lede} mx-auto mt-5 max-w-[42ch] lg:mx-0`}>
               Compare your marks with college teams and save your shortlist.
@@ -38,13 +38,12 @@ export default function PricingPage() {
               </DownloadLink>
               <Link href="/how-it-works" className={textLink}>How it works</Link>
             </div>
-            <p className="mt-3 text-sm text-ink-soft">No credit card to request access.</p>
+            <p className="mt-3 text-sm text-ink-soft">No credit card required. No subscription to cancel.</p>
           </div>
 
           <div className="divide-y divide-line border-t border-line lg:border-t-0">
             <div className="py-5 lg:pt-0">
-              <h2 id="pricing-faq-heading" className={question}>Do I need to cancel?</h2>
-              <p className={answer}>The beta has no subscription to renew or cancel.</p>
+              <h2 id="pricing-faq-heading" className={question}>Will I be charged?</h2>
               <p className={answer}>{priceSummary}</p>
             </div>
             {pricingFaq.map(({ q, a }) => (

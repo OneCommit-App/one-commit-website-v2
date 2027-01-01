@@ -87,7 +87,9 @@ test("the reported season agrees across the data, directory and landing page", (
   // Programme-year data stays with its source, in the live directory.
   assert(!home.includes("First majors · IPEDS"))
   const tour = read("components/product-tour.tsx")
-  assert.match(tour, /Sample profile · Fictional schools/)
+  assert(tour.includes(teamSeason), "the tour must date the directory counts to the reported season")
+  assert.match(tour, /Scores and ranges vary by team and event/)
+  assert.doesNotMatch(tour, /Sample profile|Fictional schools/i)
   assert.match(tour, /estimated freshman ranges/)
   assert.doesNotMatch(home+tour, /instant rerank|roster spot|guarantee|acceptance odds|Avery|\/film\//i)
 })
