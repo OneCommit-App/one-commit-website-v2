@@ -61,6 +61,16 @@ export async function verifySchoolDivisions(page, origin) {
     await link.click()
     await page.waitForURL(url + "#division=" + code)
     await expectList(code)
+    const arrival = await choice(code).evaluate(button => {
+      const title = document.getElementById("ec-heading").getBoundingClientRect()
+      const header = document.querySelector("header").getBoundingClientRect()
+      const level = button.getBoundingClientRect()
+      return {
+        heading: title.top >= header.bottom && title.bottom < innerHeight,
+        selection: level.top >= header.bottom && level.bottom <= innerHeight,
+      }
+    })
+    assert.deepEqual(arrival, { heading: true, selection: true }, code + " link clipped the title or selected division")
     await page.goBack()
     await chapter.waitFor()
     assert.equal(page.url(), origin + "/#read-explore")

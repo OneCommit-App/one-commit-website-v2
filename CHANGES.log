@@ -42,3 +42,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 23:17 ET | Codex | CLAIM | lane: desktop keyboard navigation between recordings | files: homepage and Riley CSS, film browser tests | evidence: reproduced loss of focus while visibility transitioned | risks/next: verify focus, pause and the outgoing fade on both tours
 2026-12-31 23:19 ET | Codex | DONE | lane: keyboard focus and mobile range labels | files: both recording styles and browser checks | evidence: new focus check fails before the fix and passes in Chrome and WebKit, verified visible endpoints in iPhone 16 Pro Safari simulator | risks/next: rerun hosted release gates
+
+2026-12-31 23:23 ET | Codex | CLAIM | lane: college search arrival from the tour | files: directory CSS and link coverage | evidence: header clipped the title when a division link was opened | risks/next: preserve the selected division on short screens
+2026-12-31 23:23 ET | Codex | DONE | lane: division links | files: directory CSS and browser tests | evidence: checked all five links in Chrome and WebKit plus D1 in iPhone Safari simulator | risks/next: run final release checks

@@ -802,8 +802,12 @@ html:has(.ec :focus-visible) { scroll-behavior: auto; }
   align-items:stretch; gap:4px; margin-top:14px; padding-top:12px;
   border-top:1px solid var(--border); font-size:15px; font-weight:620;
 }
-/* Leave the school search and the selected division together in view on entry. */
-.ec-divisions button:target { scroll-margin-top: min(280px, 53svh); }
+/* Keep the heading and the selected level in view on arrival. Short
+   landscape windows need the search controls above the results instead. */
+.ec-divisions button:target { scroll-margin-top: min(600px, calc(100svh - 98px)); }
+@media (max-height: 510px) {
+  .ec-divisions button:target { scroll-margin-top: min(224px, 53svh); }
+}
 .ec-divisions button,.ec-other {
   position:relative; display:flex; justify-content:center; align-items:center;
   gap:7px; min-width:0; min-height:46px; padding-inline:12px; border-radius:12px;
