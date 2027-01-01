@@ -1,0 +1,67 @@
+.invite {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  margin-block: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -.012em;
+}
+.invite input {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: center;
+  z-index: 1;
+  width: 21px;
+  height: 21px;
+  margin-top: 13px;
+  accent-color: var(--grass);
+  cursor: pointer;
+  scroll-margin-top: 96px;
+}
+.invite label {
+  grid-area: 1 / 1 / 2 / -1;
+  min-height: 48px;
+  color: var(--ink);
+  font-weight: 500;
+  background: var(--page);
+  border: 1px solid #79998b;
+  border-radius: 15px;
+  padding: 12px 14px 12px 42px;
+  cursor: pointer;
+  text-wrap: pretty;
+}
+.invite input:checked + label {
+  border-color: var(--grass);
+  background: #d7efdd;
+}
+.invite input:focus-visible + label {
+  outline: 3px solid var(--grass);
+  outline-offset: 3px;
+}
+.action {
+  grid-column: 1 / -1;
+  display: grid;
+  align-items: center;
+  text-align: center;
+  min-height: 46px;
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.action span { color: var(--soft); }
+.invite .action .draft {
+  margin: 0;
+  min-height: 46px;
+  padding: 10px 16px;
+  justify-content: center;
+  gap: 9px;
+  background: var(--grass);
+  color: white;
+  border-radius: 99px;
+  font-size: 16px;
+  font-weight: 600;
+  scroll-margin-top: 96px;
+}
+.invite .action .draft:hover { background: #0e6d54; }
+/* Without this stylesheet the inline fallback keeps the draft hidden. */
+.invite input:checked ~ .action { --tour-draft-display: inline-flex; }
+.invite input:checked ~ .action span { display: none; }

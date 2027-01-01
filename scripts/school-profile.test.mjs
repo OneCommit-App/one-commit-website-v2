@@ -100,7 +100,8 @@ export async function verifySchoolProfile(page, origin) {
   await dismiss()
 
   await hash("try-riley")
-  await page.getByLabel("Your recruiting preferences").waitFor()
+  assert.equal(await page.locator("#try-riley").getAttribute("href"),"/#app")
+  assert.equal(await page.locator(".rt-studio").count(),0)
   await open.press("Enter")
   await button("Get campus link").click()
   assert.equal(await link.inputValue(),address)
@@ -108,7 +109,7 @@ export async function verifySchoolProfile(page, origin) {
   await closed()
   await page.waitForURL(base+"#try-riley")
   assert(await focused(open))
-  await button("Close Riley preview").click()
+  await page.evaluate(()=>history.replaceState(history.state,"",location.pathname+location.search))
   await page.waitForURL(base)
   assert.equal(await search.inputValue(),"North Central College")
   assert.equal(await page.evaluate(()=>document.body.style.overflow),"")

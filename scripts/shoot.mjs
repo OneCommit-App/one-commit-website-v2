@@ -44,12 +44,25 @@ try {
   }
   if (!ready) throw new Error(`next start did not become ready: ${serverLog}`);
   execFileSync(process.execPath, ['scripts/check-headers.mjs', origin], { stdio: 'inherit' });
+  // Exercise the same build with real media, reduced motion and no JavaScript.
+  // These checks deliberately reject any URL outside this loopback preview.
+  execFileSync(process.execPath, [
+    '--test', '--test-concurrency=1',
+    'scripts/chapter-browser.test.mjs', 'scripts/faq-browser.test.mjs', 'scripts/film-browser.test.mjs',
+    'scripts/riley-motion.test.mjs', 'scripts/score-story.test.mjs',
+  ], {
+    stdio: 'inherit',
+    env: { ...process.env, OC_FILM_PREVIEW: origin, OC_FAQ_PREVIEW: origin, OC_SCORE_PREVIEW: origin },
+  });
+  execFileSync(process.execPath, ['scripts/school-divisions.test.mjs'], {
+    stdio: 'inherit', env: { ...process.env, OC_DIVISION_PREVIEW: origin },
+  });
   const urls = sitemapUrls(await (await fetch(`${origin}/sitemap.xml`)).text());
   const hosts = [...new Set(urls.flatMap((url) => { const host = new URL(url).hostname; return [host, host.replace(/^www\./, '')]; }))];
   const routes = urls.map((url) => internalUrl(url, origin, origin, hosts));
   browser = await openBrowser();
   await checkFlows(browser, origin);
-  console.log('Recruiting example, menu, FAQ and beta fallback passed with and without JavaScript.');
+  console.log('Recorded app chapters, menu, FAQ and beta fallback passed with and without JavaScript.');
   const links = new Map();
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     for (const colorScheme of ['light', 'dark']) {

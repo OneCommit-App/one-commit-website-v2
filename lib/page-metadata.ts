@@ -12,7 +12,7 @@ export const sharedOgImage = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "OneCommit. Riley does the legwork. You approve every email. Track & Field · Beta",
+  alt: "OneCommit. Talk to Riley. Find your team. College track and cross country recruiting.",
 } as const
 
 type PageMetadataOptions = {

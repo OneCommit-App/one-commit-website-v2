@@ -127,7 +127,7 @@ export default function RepliesGuide() {
       related={relatedGuides("email-a-college-coach", "when-coaches-can-contact-you", "recruiting-timeline")}
       start={{
         title: "Got a reply you can’t read?",
-        body: "On approved accounts, Riley drafts an answer you can edit. You decide what goes out.",
+        body: "When a coach asks for an answer, you may see an editable template or a Riley draft on approved accounts. You decide what to send.",
       }}
       analyticsSource="guide_replies"
     >

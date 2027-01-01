@@ -322,12 +322,27 @@ async function sourceFiles(directory) {
   return entries.filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name))
 }
 
+test("guide invitations leave the division up to the athlete", async () => {
+  const files = (await sourceFiles("app/guides")).filter(file => file.endsWith("page.tsx"))
+  const invitations = []
+  for (const file of files) {
+    const page = await readFile(file, "utf8")
+    const start = page.match(/start=\{\{([\s\S]+?)\}\}/)?.[1]
+    if (!start) continue
+    invitations.push(file)
+    assert.doesNotMatch(start, /\b(?:D3|Division III)\b/i, path.relative(root, file))
+  }
+  assert(invitations.length >= 8)
+  const how = await readFile(path.join(root, "app/how-it-works/page.tsx"), "utf8")
+  assert.match(how, /college search<\/Link> to find D1, D2, D3, NAIA and NJCAA schools/)
+})
+
 test("the new pages stay inside what the beta does", async () => {
   const files = [
     path.join(root, "lib", "faq-page.ts"),
     ...(await Promise.all(["app/riley", "app/how-it-works", "app/faq", "app/guides", "components/riley"].map(sourceFiles))).flat(),
   ]
-  const inboxLimit = /Outlook\/Microsoft 365 is currently the only inbox option\s+offered in the beta app\. Gmail is not currently available\./
+  const inboxLimit = /OneCommit connects only to Outlook or Microsoft 365\./
   const text = new Map(await Promise.all(files.map(async (file) => [file, (await readFile(file, "utf8")).replace(/\s+/g, " ")])))
   for (const [file, source] of text) {
     assert.doesNotMatch(
@@ -335,12 +350,36 @@ test("the new pages stay inside what the beta does", async () => {
       /while you sleep|overnight|automatically (?:sends|emails)|guaranteed|testimonial|reply rate|human coach|free forever/i,
       `${path.relative(root, file)} makes a claim the beta can't back`,
     )
-    assert.doesNotMatch(source.replace(/Gmail is not currently available/g, ""), /Gmail/, `${path.relative(root, file)} must not offer Gmail`)
+    assert.doesNotMatch(source, /Gmail/i, `${path.relative(root, file)} must not offer Gmail`)
   }
   for (const page of ["app/riley/page.tsx", "app/how-it-works/page.tsx"]) {
     assert.match(text.get(path.join(root, page)), inboxLimit, `${page} must state the inbox limit`)
   }
   assert.ok(allFaqs.some(({ a }) => a.startsWith("No. Riley is AI.")), "the FAQ must say Riley is AI")
-  assert.ok(allFaqs.some(({ a }) => a.startsWith("Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available")), "the FAQ must state the inbox limit")
+  assert.ok(allFaqs.some(({ a }) => inboxLimit.test(a)), "the FAQ must state the inbox limit")
   assert.equal(new Set(allFaqs.map(({ q }) => q)).size, allFaqs.length, "ask each question once")
+})
+
+test("the XC guide separates racing opportunities from using a season in Division III", async () => {
+  const guide = (await readFile(path.join(root, "app/guides/cross-country/page.tsx"), "utf8")).replace(/\s+/g, " ")
+  assert.doesNotMatch(guide, /or redshirt\?/i)
+  assert.match(guide, /first-year runners.*travel/i)
+  assert.match(guide, /Division III.{0,40}practic.{0,80}first meet.{0,45}season.{0,46}even if you .{0,20}race/i)
+  assert.match(guide, /cross country, indoor track and outdoor track.{0,40}separately/i)
+  assert.match(guide, /compliance office/)
+  assert.match(guide, /sourceKeys=\{\[[^\]]*"d3Participation"/)
+  assert.match(sources.d3Participation.label, /14\.2\.4\.1 and 14\.2\.4\.2/)
+  assert.match(sources.d3Participation.url, /2026-27_NCAA_Division_III_Manual\.pdf#page=83$/)
+})
+
+test("the Explore research link opens the IPEDS data menu without a session", async () => {
+  const explorer = await readFile(path.join(root, "components/explore/explorer.tsx"), "utf8")
+  assert.match(explorer, /href="https:\/\/nces\.ed\.gov\/ipeds\/use-the-data">IPEDS<\/a>/)
+  assert.doesNotMatch(explorer, /DataFiles\.aspx\?gotoReportId=7/i)
+})
+
+test("the two guides use readable sources for NCAA recruiting and roster rules", () => {
+  assert.equal(sources.ncaaGuide.url, "https://s3.amazonaws.com/fs.ncaa.org/Docs/eligibility_center/Student_Resources/CBSA.pdf")
+  assert.equal(sources.d1Rosters.url, "https://ncaapublications.com/products/2026-27-ncaa-division-i-manual-pdf")
+  assert.match(sources.d1Rosters.label, /Bylaw 17\.2/)
 })

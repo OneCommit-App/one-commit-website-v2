@@ -24,8 +24,9 @@ export function useMenuLayer() {
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault()
         setOpen(false)
-        button.focus()
+        button.focus({ preventScroll: true })
         return
       }
       if (event.key !== "Tab") return

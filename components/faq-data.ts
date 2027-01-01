@@ -2,23 +2,23 @@
 export const faqData = [
   {
     q: "What is OneCommit and who is it for?",
-    a: "OneCommit helps high school athletes in track and field or cross country compare teams and draft emails to coaches. Approved accounts can also send those emails and keep track of replies. Enter your birthday before signing up. You must be 13 or older. At 13–17, you need a parent or guardian’s permission.",
+    a: "OneCommit helps high school track and field or cross country athletes compare college teams and save their favorites. With email access, Riley can help you draft a message. Only approved accounts can email coaches. Enter your birthday before signing up. You must be 13 or older. At 13–17, you need a parent or guardian’s permission. Some pilots are for athletes 18 and older.",
   },
   {
     q: "How does the school matching work?",
-    a: "OneScore compares your marks, academics and preferences with Division III programs. You’ll see Reach, Target or Foundation when there’s enough data. Comparing a cross-country 5K to track times gives an estimate. Estimates get no fit label. Some schools have too little data for a score. OneScore can’t predict coach interest or admission.",
+    a: "OneScore weighs your marks, academics and preferences for each school. You’ll see Reach, Target or Foundation when there’s enough data. Comparing a cross-country 5K to track times gives an estimate. Estimates get no fit label. Some schools have too little data for a score. OneScore can’t predict coach interest or admission.",
   },
   {
     q: "What is Riley?",
-    a: "Riley is OneCommit’s AI recruiting coach. The app asks for your AI consent. OpenAI, an outside company, gets your name, class, hometown, times, grades and test scores, and school picks. It also gets what you type to Riley, screenshots you ask Riley to read, and your emails with coaches in OneCommit. You can turn AI off in the app’s Settings. That turns Riley off, and in some versions it pauses the whole app. It doesn’t disconnect Outlook or undo an email you already approved.",
+    a: "Riley is OneCommit’s AI recruiting coach. The app asks for your AI consent before you can use the recruiting tools. OpenAI, an outside company, can receive your name, class, hometown, times, grades and test scores, and school picks. It can also receive what you type or say to Riley, screenshots you ask Riley to read, and your emails with coaches in OneCommit. In the optional adult voice pilot, ElevenLabs processes audio and profile details and creates a transcript. You can turn AI off in Settings. This pauses Riley and the recruiting tools until you agree to AI use again. It doesn’t disconnect Outlook or undo an email you already approved.",
   },
   {
     q: "Does Riley send emails without me?",
     a: "No. A saved draft stays unsent until you approve that one email. You can edit it or leave it alone. Read it before you approve. Some emails give you 30 seconds to undo, but not all do. If Undo isn’t confirmed, the email may still go out, so check your Outlook Sent folder.",
   },
   {
-    q: "Can I email coaches during the beta?",
-    a: "Only approved beta accounts can email coaches from Outlook. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them. Other accounts have sending turned off and can’t connect Outlook yet. Check who the email is going to before you approve.",
+    q: "Can I email coaches?",
+    a: "Only approved accounts can email coaches from Outlook. Some accounts are only for testing, so their emails go to a test inbox and no coach gets them. Accounts with sending turned off can’t connect Outlook. Check the address before you approve each email.",
   },
   {
     q: "What if I’m not sure my email went out?",
@@ -34,7 +34,7 @@ export const faqData = [
   },
   {
     q: "What if a school I want isn’t in the database?",
-    a: "OneScore covers Division III teams for now. Other schools may not show up in the app yet, or may show less detail. You can still look up most colleges in our free college search.",
+    a: "Try the free college search. It includes schools that don’t have a OneScore. Check the school’s athletics page for the latest roster and ask the coach about your event.",
   },
   {
     q: "Is my data private? Who sees my profile?",
@@ -42,11 +42,11 @@ export const faqData = [
   },
   {
     q: "What email providers are supported?",
-    a: "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available for new connections.",
+    a: "OneCommit connects only to Outlook or Microsoft 365.",
   },
   {
     q: "What can OneCommit see in Outlook?",
-    a: "Microsoft asks for permission to read, change and send mail across your whole mailbox. OneCommit reads messages to find school conversations. It can save unrelated mail from a school’s email domain. It sends only emails you approve and doesn’t edit, move or delete mail.",
+    a: "Microsoft asks for permission to read, change and send mail across your whole mailbox. OneCommit reads messages to find school conversations. It may save unrelated mail if it matches a school conversation or a contact address. It sends only emails you approve. For replies, OneCommit can create and update a new draft in Outlook. The original message stays unchanged.",
   },
   {
     q: "How do I disconnect my inbox?",
@@ -60,7 +60,7 @@ export const faqData = [
   },
   {
     q: "How much does OneCommit cost?",
-    a: "OneCommit is free during the beta if you’re invited. No paid plan is active today. Any future price and terms will be shown before billing can start. Coach email is on for approved accounts only.",
+    a: "OneCommit is free by invitation. There’s no paid plan. You’ll see any future price and terms before billing starts. Only approved accounts can email coaches.",
   },
 ]
 
@@ -69,6 +69,6 @@ export const homeFaq = [
   "What is OneCommit and who is it for?",
   "How does the school matching work?",
   "Does Riley send emails without me?",
-  "Can I email coaches during the beta?",
+  "Can I email coaches?",
   "How much does OneCommit cost?",
 ].map((q) => faqData.find((item) => item.q === q)!)

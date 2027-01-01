@@ -115,10 +115,13 @@ export default function BetaRequestForm({ source }: { source: string }) {
     ) : null
 
   return (
-    <div className="oc-raised w-full max-w-md rounded-hero bg-card p-5 shadow-lift ring-1 ring-line sm:p-7">
+    <div data-invite-step={step.name}>
       {step.name === "age" ? (
         <form onSubmit={checkAge} noValidate>
-          <h2 className={heading}>Request beta access</h2>
+          <h2 className={heading}>Check your age</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+            You must be at least 13. If you’re 13 to 17, get a parent or guardian’s permission first.
+          </p>
           <fieldset className="mt-5">
             <legend className={fieldLabel}>When were you born?</legend>
             <div className="grid grid-cols-[1.4fr_1fr] gap-3">
@@ -164,7 +167,7 @@ export default function BetaRequestForm({ source }: { source: string }) {
       {step.name === "details" ? (
         <form onSubmit={(event) => send(event, step.ageGroup)} noValidate>
           <h2 ref={headingRef} tabIndex={-1} className={heading}>
-            Where should we send your invite?
+            How can we reach you?
           </h2>
           <div className="mt-5">
             <label htmlFor={`${id}-email`} className={fieldLabel}>
@@ -187,7 +190,7 @@ export default function BetaRequestForm({ source }: { source: string }) {
               High school graduation year (optional)
             </label>
             <span id={`${id}-grad-hint`} className={fieldHint}>
-              It helps us decide who to invite first.
+              You can skip this if you’re unsure.
             </span>
             <select
               id={`${id}-grad`}
@@ -230,7 +233,7 @@ export default function BetaRequestForm({ source }: { source: string }) {
           </button>
           {message("form")}
           <p className="mt-4 text-[14px] leading-relaxed text-ink-soft">
-            We’ll only use this to invite you to the beta. Our{" "}
+            We use this information to review your request. Our{" "}
             <Link href="/privacy" className={inlineLink}>
               Privacy Policy
             </Link>{" "}
@@ -245,7 +248,7 @@ export default function BetaRequestForm({ source }: { source: string }) {
             We can’t take your request right now.
           </h2>
           <p className="mt-3 text-[16px] leading-relaxed text-ink-soft">
-            We didn’t save anything about you. Our recruiting guides are free, and you don’t need an account.
+            We didn’t submit a request. You can read our free recruiting guides without an account.
           </p>
           <Link href="/guides" className={`${textLink} mt-2`}>
             Read the guides
@@ -256,10 +259,10 @@ export default function BetaRequestForm({ source }: { source: string }) {
       {step.name === "sent" ? (
         <div>
           <h2 ref={headingRef} tabIndex={-1} className={heading}>
-            You’re on our list.
+            We received your request.
           </h2>
           <p className="mt-3 text-[16px] leading-relaxed text-ink-soft">
-            We’ll email you when there’s room. While you wait, write your first email to a coach.
+            If we can offer you a spot, we’ll email you. You can start writing to a coach with our guide.
           </p>
           <Link href="/guides/email-a-college-coach" className={`${textLink} mt-2`}>
             Build my first email

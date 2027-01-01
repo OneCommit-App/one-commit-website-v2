@@ -22,7 +22,7 @@ export const mobileApplication = {
   applicationCategory: "EducationalApplication",
   operatingSystem: "iOS",
   description:
-    "Track and field recruiting for high school athletes. Compare Division III teams and review draft emails. Emailing coaches and tracking replies are for approved accounts.",
+    "Explore college track and field or cross country teams with Riley and save your favorites. Only approved accounts can email coaches through Outlook. You approve each email.",
   publisher: { "@id": organization["@id"] },
   offers: {
     "@type": "Offer",

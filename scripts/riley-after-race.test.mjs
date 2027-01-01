@@ -72,23 +72,26 @@ test("the shared season is the one every team count was reported for", () => {
   assert.deepEqual([...reported], [teamSeason])
 })
 
-test("the plan, the evidence line and the Explanation all print the shared season", () => {
+test("the reported season agrees across the data, directory and landing page", () => {
   const plan = read("lib/riley-after-race.ts")
-  const evidence = read("components/riley-try/riley-try.tsx")
-  const explanation = read("components/riley-try/ranking.tsx")
-  const studio = read("components/riley-try/studio.tsx")
-  assert.match(evidence, /These schools reported women’s outdoor track in \W{1,4}teamSeason\b/,
-    "The evidence line no longer reads teamSeason")
-  assert.match(explanation, /Team participation comes from EADA for \W{1,4}teamSeason\b/,
-    "The Explanation no longer reads teamSeason")
-  for (const source of [explanation,studio]) {
-    assert.match(source, /\bdegreeYear\b/)
-    assert.match(source, /\bpriceYear\b/)
-  }
-  assert.match(studio, /\{teamSeason\} team records/)
-  assert.match(studio, /Team records cover \{teamSeason\}/)
-  for (const [place, text] of Object.entries({ plan, evidence, explanation, studio }))
-    assert.doesNotMatch(text, /20\d\d[–-]\d\d(?!\d)/, "A season is typed by hand in the " + place + " source")
+  assert.doesNotMatch(plan, /20\d\d[–-]\d\d(?!\d)/)
+  assert.match(plan, /\bteamSeason\b/)
+  const directory = read("components/explore/explorer.tsx")
+  const evidence = read("components/explore/school-evidence.tsx")
+  const home = read("app/page.tsx")
+  assert(directory.includes("Team entries and divisions for "+teamSeason))
+  assert(evidence.includes("participants\"} in "+teamSeason))
+  const {schools} = JSON.parse(read("public"+catalogueUrl))
+  assert.equal(new Set(schools.filter(s=>s.latest).map(s=>s.seasons.at(-1).replace("-","–"))).size,1)
+  assert(directory.includes("Net price is an annual average."))
+  // Programme-year data stays with its source, in the live directory.
+  assert(!home.includes("First majors · IPEDS"))
+  const tour = read("components/product-tour.tsx")
+  assert(tour.includes(teamSeason), "the tour must date the directory counts to the reported season")
+  assert.match(tour, /Scores and ranges vary by team and event/)
+  assert.doesNotMatch(tour, /Sample profile|Fictional schools/i)
+  assert.match(tour, /estimated freshman ranges/)
+  assert.doesNotMatch(home+tour, /instant rerank|roster spot|guarantee|acceptance odds|Avery|\/film\//i)
 })
 
 test("no fit, standard, roster, odds or sending claims", () => {

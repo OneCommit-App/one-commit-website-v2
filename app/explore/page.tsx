@@ -8,7 +8,7 @@ import "./explore.css"
 
 export const metadata: Metadata = pageMetadata({
   title: "College search for track and cross country",
-  description: "Explore college teams, compare fields of study and check average net prices. Search public school records across divisions.",
+  description: "Find D1, D2, D3, NAIA and NJCAA schools with track or cross country reports. Compare majors, locations and average net prices.",
   path: "/explore",
 })
 

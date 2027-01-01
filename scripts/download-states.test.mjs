@@ -4,7 +4,7 @@ import { once } from "node:events"
 import { mkdtemp, cp, symlink, rm } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import net from "node:net"
-import { requireStoreActions, storeActions } from "./store-landing.mjs"
+import { requireConfiguredAbout, requireStoreActions, storeActions } from "./store-landing.mjs"
 import { tmpdir } from "node:os"
 import { betaEmailHref } from "../lib/download.ts"
 import { appleAppId, androidPackage, downloadKeys, appStoreIdKey } from "./download-url-rules.mjs"
@@ -15,7 +15,7 @@ const repoRoot = await mkdtemp(path.join(tmpdir(), "onecommit-download-matrix-")
 const nextBin = path.join(sourceRoot, "node_modules", "next", "dist", "bin", "next")
 const nextOutput = path.join(repoRoot, ".next")
 const host = "127.0.0.1"
-const envKeys = [...downloadKeys, appStoreIdKey]
+const envKeys = [...downloadKeys, appStoreIdKey, "BETA_REQUEST_URL", "BETA_REQUEST_TOKEN"]
 
 // Offline render fixtures only. A passing test says nothing about whether
 // the store actually lists the app. No external URL is ever opened here.
@@ -23,22 +23,34 @@ const iosUrl = `https://apps.apple.com/us/app/id${appleAppId}`
 const androidUrl = `https://play.google.com/store/apps/details?id=${androidPackage}`
 const primaryUrl = iosUrl
 const fallbackDisclosure =
-  "There’s no public download yet, so an invite is the way in."
+  "Free by invitation"
 const aboutFallbackDisclosure =
-  "There’s no public download yet. Ask for an invite, or email us with questions about the beta."
+  "Request a free invitation to try OneCommit."
 const aboutConfiguredDisclosure =
-  "Tap Get the app to download it. It may not be offered on every phone or in every country."
+  "Tap Get the app to download it."
 
 const cases = [
   {
     name: "no configured URL",
+    beta: null,
     values: {},
     primary: null,
     platforms: [],
     disclosure: true,
   },
   {
+    name: "invite form with no-script email fallback",
+    beta: null,
+    // Render only. Never submit a request or use a real store.
+    values: { BETA_REQUEST_URL: "http://127.0.0.1:9/fixture", BETA_REQUEST_TOKEN: "offline-fixture" },
+    primary: null,
+    platforms: [],
+    disclosure: true,
+    form: true,
+  },
+  {
     name: "iPhone only",
+    beta: "iPhone beta",
     values: { NEXT_PUBLIC_IOS_DOWNLOAD_URL: iosUrl },
     primary: iosUrl,
     platforms: [["download_page_ios", "Download for iPhone", iosUrl]],
@@ -46,6 +58,7 @@ const cases = [
   },
   {
     name: "Android only",
+    beta: "Android beta",
     values: { NEXT_PUBLIC_ANDROID_DOWNLOAD_URL: androidUrl },
     primary: androidUrl,
     platforms: [["download_page_android", "Download for Android", androidUrl]],
@@ -53,6 +66,8 @@ const cases = [
   },
   {
     name: "both platform URLs",
+    beta: "iPhone and Android beta",
+    alternate: androidUrl,
     values: {
       NEXT_PUBLIC_IOS_DOWNLOAD_URL: iosUrl,
       NEXT_PUBLIC_ANDROID_DOWNLOAD_URL: androidUrl,
@@ -66,9 +81,28 @@ const cases = [
   },
   {
     name: "configured primary URL",
+    beta: "iPhone beta",
     values: { NEXT_PUBLIC_APP_DOWNLOAD_URL: primaryUrl, NEXT_PUBLIC_APP_STORE_ID: appleAppId },
     primary: primaryUrl,
     platforms: [],
+    disclosure: false,
+  },
+  {
+    name: "Android primary with an iPhone URL",
+    beta: "iPhone and Android beta",
+    alternate: iosUrl,
+    values: { NEXT_PUBLIC_APP_DOWNLOAD_URL: androidUrl, NEXT_PUBLIC_IOS_DOWNLOAD_URL: iosUrl },
+    primary: androidUrl,
+    platforms: [["download_page_ios", "Download for iPhone", iosUrl]],
+    disclosure: false,
+  },
+  {
+    name: "Apple primary with an Android URL",
+    beta: "iPhone and Android beta",
+    alternate: androidUrl,
+    values: { NEXT_PUBLIC_APP_DOWNLOAD_URL: iosUrl, NEXT_PUBLIC_ANDROID_DOWNLOAD_URL: androidUrl },
+    primary: iosUrl,
+    platforms: [["download_page_android", "Download for Android", androidUrl]],
     disclosure: false,
   },
 ]
@@ -196,22 +230,92 @@ async function runCase(state) {
     const aboutResponse = await fetch(`http://${host}:${port}/about`, { cache: "no-store" })
     assert(aboutResponse.ok, `${state.name} /about status`)
     const aboutHtml = await aboutResponse.text()
+    const parentsResponse = await fetch(`http://${host}:${port}/parents`, { cache: "no-store" })
+    assert(parentsResponse.ok, `${state.name} /parents status`)
+    const parentsHtml = await parentsResponse.text()
 
     const homeResponse = await fetch(`http://${host}:${port}/`, { cache: "no-store" })
     assert(homeResponse.ok, `${state.name} / status`)
     const homeHtml = await homeResponse.text()
+    const audiences = new Map()
+    for (const path of ["/coaches", "/schools", "/athletic-programs"]) {
+      const response = await fetch(`http://${host}:${port}${path}`, { cache: "no-store" })
+      assert(response.ok, state.name + " " + path + " status")
+      audiences.set(path, await response.text())
+    }
+    const homeCopy = homeHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replaceAll("<!-- -->", "")
+    assert.doesNotMatch(homeCopy, /in development|fictional schools|sample profile|coming soon/i)
+    if (state.beta) {
+      assert(label(homeCopy).includes(state.beta + "."), state.name + " home platform copy")
+    } else {
+      assert.doesNotMatch(homeCopy, /class="oc-device"/)
+      assert.match(homeCopy, /Take the app tour/)
+    }
+    assert.match(homeCopy, /<section\b[^>]*\bid="app"/, "the app links need a destination without JavaScript")
+    for (const [route, body] of [["/download", html], ["/about", aboutHtml], ["/parents", parentsHtml], ...audiences]) {
+      const main = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0]
+      assert(main, `${state.name} ${route} main`)
+      const links = (main.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || []).filter(link => href(link) === "/#app")
+      assert.equal(links.length, 1, `${state.name} ${route} app link`)
+      assert.equal(label(links[0]), "Take the app tour")
+      assertDownloadTarget(links[0], "min-h-11", `${route} app link`)
+      assert.doesNotMatch(main, /<video\b|data-film=|\/film\//)
+    }
+    const inlineDraft = !state.primary && !state.form
+    assert.equal(homeCopy.includes('data-tour-invite=""'), inlineDraft, state.name + " inline eligibility")
+    assert.equal(homeCopy.includes('id="tour-email-invite"'), inlineDraft, state.name + " single email route")
+    if (inlineDraft) {
+      const box = homeCopy.match(/<input\b[^>]*id="tour-invite-eligibility"[^>]*>/)?.[0]
+      assert(box && /type="checkbox"/.test(box))
+      assert.doesNotMatch(box, /\b(?:name|checked)\b/)
+      assert.match(homeCopy, /id="tour-email-invite"[^>]*href="mailto:admin@onecommit\.us\?subject=OneCommit%20invite%20request/)
+    }
+    const alternate = anchorBlock(homeHtml, "home_hero_alternate")
+    assert.equal(Boolean(alternate), Boolean(state.alternate), state.name + " alternate visibility")
+    if (state.alternate) {
+      const storeLabel = (url) => url === androidUrl ? "Get for Android" : "Get for iPhone"
+      assert.equal(label(anchorBlock(homeHtml, "home_hero")), storeLabel(state.primary))
+      assert.equal(label(alternate), storeLabel(state.alternate))
+      assert.equal(href(alternate), state.alternate)
+      assertExternalSafety(alternate, state.name + " alternate")
+    }
+    if (state.primary) requireConfiguredAbout(aboutHtml)
+    else assert.throws(() => requireConfiguredAbout(aboutHtml), /About page/)
     assert.equal(homeHtml.includes(`app-id=${appleAppId}`), Boolean(state.values[appStoreIdKey]), `${state.name} smart app banner`)
-    for (const source of ["home_nav", "home_hero"]) {
+    const generic = state.alternate ? "/download" : state.primary || "/download"
+    const access = anchorBlock(html, "download_header")
+    assert.equal(label(access), state.primary ? "Get the app" : "Request an invite", state.name + " header label")
+    const target = state.alternate ? "#access-heading" : state.primary || "#request-access"
+    assert.equal(href(access), target, state.name + " header target")
+    if (target.startsWith("#")) {
+      assert(html.includes('id="' + target.slice(1) + '"'), state.name + " missing local target")
+      assert.doesNotMatch(access, /target="_blank"/)
+    } else assertExternalSafety(access, state.name + " header")
+    for (const source of ["parents_header", "parents_hero", "parents_footer"]) {
+      const action = anchorBlock(parentsHtml, source)
+      const request = "Request an invite"
+      assert.equal(label(action), state.primary ? "Get the app" : request, state.name + " " + source + " label")
+      assert.equal(href(action), generic, state.name + " " + source + " target")
+      if (generic !== "/download") assertExternalSafety(action, state.name + " " + source)
+      else assert.doesNotMatch(action, /target="_blank"/)
+    }
+    for (const source of ["home_nav", "home_final_cta", "home_hero"]) {
       const action = anchorBlock(homeHtml, source)
-      assert.equal(href(action), state.primary || "/download", `${state.name} ${source} href`)
-      if (state.primary) assertExternalSafety(action, `${state.name} ${source}`)
-      else assert.match(label(action), /^Request (Beta )?Access$/)
+      const expected = source === "home_hero" ? state.primary || "/download" : generic
+      assert.equal(href(action), expected, `${state.name} ${source} href`)
+      assert.equal(attribute(action, "data-read"), state.primary ? "" : "access", `${state.name} ${source} only opens the reader when access is by request`)
+      if (expected !== "/download") assertExternalSafety(action, `${state.name} ${source}`)
+      else {
+        assert.doesNotMatch(action, /target="_blank"/)
+        if (!state.primary) assert.equal(label(action), "Request an invite", `${state.name} ${source} invite label`)
+      }
     }
 
     const pages = new Map([
       ["/", storeActions(homeHtml, "/")],
       ["/about", storeActions(aboutHtml, "/about")],
       ["/download", storeActions(html, "/download")],
+      ...Array.from(audiences, ([path, content]) => [path, storeActions(content, path)]),
     ])
     if (state.primary) requireStoreActions(pages)
     else assert([...pages.values()].every((actions) => actions.size === 0))
@@ -226,35 +330,61 @@ async function runCase(state) {
 
     assert.equal(Boolean(fallback), !state.primary, `${state.name} fallback action visibility`)
     assert.equal(Boolean(primary), Boolean(state.primary), `${state.name} primary action visibility`)
-    assert.equal(platformBlocks.length, state.platforms.length, `${state.name} platform-link count`)
+    const uniquePlatforms = state.platforms.filter(([, , url]) => url !== state.primary)
+    assert.equal(platformBlocks.length, uniquePlatforms.length, `${state.name} platform-link count`)
     assert.equal(html.includes("data-copy-address"), state.disclosure, `${state.name} email fallback visibility`)
+    const inviteHeading = html.match(/<h1\b[^>]*id="access-heading"[^>]*>([^<]*)<\/h1>/)?.[1]
+    assert.equal(inviteHeading, state.disclosure ? "Request an invite." : "Get OneCommit.", state.name + " access heading")
+    assert(html.includes('data-access="' + (state.disclosure ? "invitation" : "download") + '"'), state.name + " access mode")
     assert.equal(html.includes(fallbackDisclosure), state.disclosure, `${state.name} fallback disclosure visibility`)
     assert.equal(aboutHtml.includes(aboutFallbackDisclosure), state.disclosure, `${state.name} about fallback disclosure visibility`)
     assert.equal(aboutHtml.includes(aboutConfiguredDisclosure), !state.disclosure, `${state.name} about configured disclosure visibility`)
     assert(aboutAccess, `${state.name} about access action visibility`)
-    assert.equal(label(aboutAccess), state.primary ? "Get the app" : "Request Access", `${state.name} about access label`)
-    assert.equal(href(aboutAccess), state.primary || "/download", `${state.name} about access href`)
+    assert.equal(label(aboutAccess), state.primary ? "Get the app" : "Request an invite", `${state.name} about access label`)
+    assert.equal(href(aboutAccess), generic, `${state.name} about access href`)
     assertDownloadTarget(aboutAccess, "min-h-11", `${state.name} about access action`)
 
     if (fallback) {
-      assert.equal(label(fallback), "Request Beta Access", `${state.name} fallback label`)
+      assert.equal(label(fallback), "Open email draft", `${state.name} fallback label`)
       assert.equal(href(fallback), betaEmailHref.replaceAll("&", "&amp;"), `${state.name} fallback href`)
       const draft = new URL(betaEmailHref).searchParams.get("body")
-      assert.match(draft, /parent or guardian knows/, "the started email must mention a parent")
+      assert.match(draft, /13 to 17, has a parent or guardian given me permission to use OneCommit\? *$/im)
+      assert.doesNotMatch(draft, /my parent or guardian knows/i)
+      assert(html.includes("data-beta-message"), "the message must be available even without clipboard access or JS")
       for (const line of ["Event: ", "Best mark: ", "Grad year: ", "iPhone (yes or no): "]) assert(draft.includes(line), "the started email is missing " + line)
       assert(html.includes("data-copy-message"), "offer the message to phones with no mail app")
       assert(html.includes("Send the email. It asks for your event, best mark, grad year"), "the first step must match the email")
+      const content = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      const noScript = (content.match(/<noscript>[\s\S]*?<\/noscript>/g) || []).join("")
+      const scripted = content.replace(/<noscript>[\s\S]*?<\/noscript>/g, "")
+      const email = state.form ? noScript : scripted
+      const gate = email.match(/<input\b[^>]*id="invite-eligibility"[^>]*>/)?.[0]
+      assert(gate && !/\bchecked\b/.test(gate), "permission must not be preselected")
+      assert.match(email, /13 to 17 and a parent or guardian has given me permission/)
+      assert.match(email, /peer-checked:block[^]*download_page_fallback_email[^]*Preview the email[^]*data-beta-message/)
+      assert(email.includes("Leave out grades, birth dates and passwords."))
+      assert(email.includes("Send the email. It asks for your event"))
+      assert(noScript.includes("[data-copy-tools] { display: none !important; }"))
+      if (state.form) {
+        assert.match(scripted, /class="oc-needs-js">Fill in the short form/)
+        assert(noScript.includes(".oc-needs-js { display: none }"))
+        assert.doesNotMatch(scripted, /download_page_fallback_email|Preview the email|Send the email\. It asks/)
+        assert.doesNotMatch(noScript, /Fill in the short form/)
+      } else {
+        assert.doesNotMatch(content, /Fill in the short form/)
+      }
       assert.doesNotMatch(draft, /birth|grade|GPA|(?<!i)phone|school|name:/i, "do not ask a teenager for private details by email")
       assertDownloadTarget(fallback, "min-h-11", `${state.name} fallback action`)
     }
     if (primary) {
-      assert.equal(label(primary), "Open App Download", `${state.name} primary label`)
+      assert.equal(label(primary), state.primary === androidUrl ? "Download for Android" : "Download for iPhone", `${state.name} primary label`)
       assert.equal(href(primary), state.primary, `${state.name} primary href`)
       assertDownloadTarget(primary, "min-h-11", `${state.name} primary action`)
       assertExternalSafety(primary, `${state.name} primary action`)
-      assertExternalSafety(aboutAccess, `${state.name} about access action`)
+      if (state.alternate) assert.doesNotMatch(aboutAccess, /target="_blank"/)
+      else assertExternalSafety(aboutAccess, `${state.name} about access action`)
     }
-    for (const [source, expectedLabel, expectedHref] of state.platforms) {
+    for (const [source, expectedLabel, expectedHref] of uniquePlatforms) {
       const block = anchorBlock(html, source)
       assert(block, `${state.name} missing ${source}`)
       assert.equal(label(block), expectedLabel, `${state.name} ${source} label`)
@@ -282,4 +412,4 @@ try {
   await rm(repoRoot, { recursive: true, force: true })
 }
 
-console.log("download-state matrix ok: zero, iPhone, Android, both-platform, and primary builds")
+console.log("download-state matrix ok: email, form with fallback, iPhone, Android, both platforms, primary and cross-platform overrides")

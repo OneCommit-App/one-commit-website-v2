@@ -87,7 +87,7 @@ export default function PublicHeader({
 
       <header
         data-route-nav="true"
-        className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-500 ease-out-quint ${
+        className={`fixed inset-x-0 top-0 z-50 border-b transition-[border-color] duration-300 ease-out-quint ${
           frosted
             ? "border-[color:var(--nav-line)] bg-[color:var(--nav-glass)]"
             : "border-transparent bg-transparent"
@@ -100,14 +100,14 @@ export default function PublicHeader({
                 href="/"
                 prefetch={false}
                 aria-label="OneCommit home"
-                className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[color:var(--nav-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]"
+                className="-ml-2 flex min-h-11 shrink-0 items-center gap-2 rounded-full px-2 text-[color:var(--nav-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]"
               >
                 <Image
                   src="/logo.png"
                   alt=""
                   width={26}
                   height={26}
-                  className="h-[26px] w-[26px] rounded-full ring-1 ring-ink/10"
+                  className="h-[26px] w-[26px] shrink-0 rounded-full ring-1 ring-ink/10"
                 />
                 <span className="hidden text-[15px] font-semibold tracking-[-0.01em] min-[360px]:inline">
                   OneCommit
@@ -123,11 +123,19 @@ export default function PublicHeader({
             </div>
 
             <div className="flex items-center gap-2">
+              <DownloadLink
+                analyticsSource={accessSource}
+                onClick={() => setOpen(false)}
+                fallbackLabel="Request an invite"
+                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-[color:var(--nav-cta-bg)] px-4 text-[13px] font-semibold text-[color:var(--nav-cta-fg)] shadow-cta transition-colors hover:bg-[color:var(--nav-cta-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]"
+              >
+                Get the app
+              </DownloadLink>
               <button
                 type="button"
                 ref={trigger} data-mobile-menu-toggle="true"
                 onClick={() => setOpen((value) => !value)}
-                className={`flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] min-[900px]:hidden ${focusRing}`}
+                className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--nav-fg-soft)] transition-colors hover:text-[color:var(--nav-fg)] min-[900px]:hidden ${focusRing}`}
                 aria-label={
                   open ? "Close navigation menu" : "Open navigation menu"
                 }
@@ -140,13 +148,6 @@ export default function PublicHeader({
                   <Menu size={18} aria-hidden="true" />
                 )}
               </button>
-              <DownloadLink
-                analyticsSource={accessSource}
-                fallbackLabel="Request Access"
-                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-[color:var(--nav-cta-bg)] px-4 text-[13px] font-semibold text-[color:var(--nav-cta-fg)] shadow-cta transition-colors hover:bg-[color:var(--nav-cta-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--nav-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--nav-bg)]"
-              >
-                Get the app
-              </DownloadLink>
             </div>
           </div>
 

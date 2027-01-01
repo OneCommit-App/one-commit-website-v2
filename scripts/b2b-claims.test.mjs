@@ -36,9 +36,11 @@ test("B2B audience data stays limited to the truthful athlete-owned pilot", asyn
     'pilotHref("OneCommit coach pilot"',
     'pilotHref("OneCommit school pilot"',
     'pilotHref("OneCommit athletic program pilot"',
-    "An account that belongs to the athlete",
-    "OneScore covers Division III for now.",
-    "sent from the athlete’s own Outlook, on approved accounts",
+    "The athlete checks their marks, chooses schools and decides what to share.",
+    "Search NCAA Divisions I, II and III, NAIA and junior colleges.",
+    "OneScore availability varies by team and event.",
+    "On approved accounts, athletes can review a draft and approve each email from their own Outlook.",
+    "With Outlook connected, matching replies are grouped by school.",
     "No coach or administrator dashboard",
     "No school administrator dashboard",
     "No program dashboard or staff accounts",
@@ -50,6 +52,8 @@ test("B2B audience data stays limited to the truthful athlete-owned pilot", asyn
   }
 
   for (const fragment of [
+    "OneScore covers Division III for now.",
+    "no Division I or II matches yet",
     "Gmail",
     "free forever",
     "FERPA-compliant",
@@ -63,7 +67,7 @@ test("B2B audience data stays limited to the truthful athlete-owned pilot", asyn
   assert.doesNotMatch(data, /\$\s*\d/, "B2B data must not invent pilot pricing")
 })
 
-test("shared audience page exposes real athlete screens and accessible interaction contracts", async () => {
+test("audience pages explain pilot eligibility and track both contact links", async () => {
   const [page, nav, boundaries] = await Promise.all([
     source("components/b2b/audience-page.tsx"),
     source("components/b2b/audience-nav.tsx"),
@@ -72,8 +76,11 @@ test("shared audience page exposes real athlete screens and accessible interacti
   const combined = `${page}\n${nav}\n${boundaries}`
 
   for (const fragment of [
-    'src="/tour/try-time.webp"',
-    'src="/tour/reply.webp"',
+    'href="/#app" prefetch={false}',
+    'Each athlete has their own account',
+    '<PilotBoundaries unavailable={audience.unavailable} />',
+    '{available.map(item =>',
+    '{unavailable.map(item =>',
     'id="main-content"',
     'href="#main-content"',
     'aria-label="Audience pages"',
@@ -82,13 +89,27 @@ test("shared audience page exposes real athlete screens and accessible interacti
     "focus-visible:ring-2",
     "min-[260px]:inline",
     "min-[240px]:pt-52",
-    "Beta invites as we have room",
-    "A conversation is not an invitation",
+    "Athletes request individual invitations.",
+    "Athletes must be at least 13. Those ages 13–17 need a parent or guardian’s permission to sign up.",
+    "OneCommit doesn’t verify it.",
+    '{isCoachPage ? "A coach invitation" : "An adult pilot conversation"} does not replace that permission.',
+    '{isCoachPage ? <CoachCampaignAttribution /> : null}',
+    'isCoachPage ? "coach_interest_click" : "pilot_interest_click"',
   ]) {
     assert.ok(combined.includes(fragment), `missing shared audience contract: ${fragment}`)
   }
 
   assert.equal((page.match(/<h1\b/g) || []).length, 1)
+  assert.doesNotMatch(combined, /AppFilm|Avery|<video|<iframe|<DeviceFrame|\/film\/|\/tour\//)
+  const contacts = page.match(/<TrackedLink\b[^>]*>/g) || []
+  assert.equal(contacts.length, 2)
+  for (const [index, position] of ["hero", "final"].entries()) {
+    const tag = contacts[index]
+    assert.ok(tag.includes("href={audience.mailtoHref}"), position)
+    assert.ok(tag.includes("eventName={interestEvent}"), position)
+    assert.ok(tag.includes("eventSource={`${audience.eventSource}_" + position + "`}"), position)
+    assert.ok(tag.includes("eventDestination={`${audience.eventSource}_pilot_email`}"), position)
+  }
   assert.ok(!combined.includes("<form"), "audience pages must not imply an unsupported lead form")
 })
 
@@ -105,23 +126,26 @@ test("all three server-rendered audience routes use shared metadata and page con
   }
 })
 
-test("homepage, footer, sitemap, and smoke gate make every audience route discoverable", async () => {
-  const [home, chooser, footer, sitemap, smoke] = await Promise.all([
+test("the homepage footer, sitemap and smoke gate expose all three audience routes", async () => {
+  const [home, footer, sitemap, smoke, afterRun] = await Promise.all([
     source("app/page.tsx"),
-    source("components/b2b/audience-chooser.tsx"),
     source("components/footer-section.tsx"),
     source("app/sitemap.ts"),
     source("scripts/smoke-production.mjs"),
+    source("components/home/after-run.tsx"),
   ])
 
-  assert.ok(home.includes("<AudienceChooser />"))
-  assert.ok(home.includes("The beta supports Outlook and Microsoft 365."))
-  assert.ok(home.includes("We turn on coach email one account at a time."))
-  assert.ok(!home.includes("Gmail and Outlook messages from you"))
+  assert.match(home, /<FooterSection\b/)
+  assert.match(home, /<AfterRun\b/)
+  assert.match(afterRun, /Outlook/)
+  assert.match(afterRun, /Only approved accounts can email coaches through Outlook.*approve each email.*test inbox/i)
+  assert.ok(!(home + afterRun).includes("Gmail and Outlook messages from you"))
 
   for (const path of ["/coaches", "/schools", "/athletic-programs"]) {
-    assert.ok(chooser.includes(`href: "${path}"`), `${path} missing from homepage chooser`)
-    assert.ok(footer.includes(`href="${path}"`), `${path} missing from footer`)
+    const link = footer.match(/<TrackedLink\b[^>]*>/g)?.find(tag => tag.includes(`href="${path}"`))
+    assert.ok(link, `${path} missing from footer`)
+    const event = path === "/coaches" ? "coach_page_click" : "audience_page_click"
+    assert.ok(link.includes(`eventName="${event}"`), `${path} footer tracking`)
     assert.ok(sitemap.includes(`https://www.onecommit.us${path}`), `${path} missing from sitemap`)
     assert.ok(smoke.includes(`path: "${path}"`), `${path} missing from route smoke`)
   }
@@ -131,7 +155,7 @@ test("homepage, footer, sitemap, and smoke gate make every audience route discov
     "pilot_interest_click",
     "checkAudiencePageSemantics",
   ]) {
-    assert.ok(`${chooser}\n${smoke}`.includes(fragment), `missing discoverability gate: ${fragment}`)
+    assert.ok(smoke.includes(fragment), `missing discoverability gate: ${fragment}`)
   }
 })
 
@@ -157,28 +181,14 @@ test("public product surfaces do not promise inbox providers the app does not cu
     assert.ok(!paths.includes(legalPath), `legal policy text must stay outside the current-capability scan: ${legalPath}`)
   }
 
-  assert.match(
-    productCopy,
-    /Outlook\/Microsoft 365 is currently the only inbox option offered in the beta app/i,
-    "public product copy must identify the inbox provider currently offered",
-  )
-  assert.match(
-    productCopy,
-    /Gmail is not currently available/i,
-    "public product copy must disclose that Gmail is unavailable",
-  )
-
-  const copyWithoutApprovedGmailBoundary = productCopy.replace(/Gmail is not currently available/gi, "")
-  assert.doesNotMatch(
-    copyWithoutApprovedGmailBoundary,
-    /\bgmail\b/i,
-    "Gmail may appear only in the unavailability boundary",
-  )
-  assert.doesNotMatch(
-    productCopy,
-    /\bgmail\s*(?:\+|and|or|\/)\s*(?:outlook|microsoft(?:\s*365)?)/i,
-    "public product copy must not present Gmail and Outlook/Microsoft 365 as jointly available",
-  )
+  for (const path of [
+    "app/download/page.tsx", "app/about/page.tsx", "app/support/page.tsx",
+    "app/parents/page.tsx", "components/faq-data.ts", "lib/pricing-page.ts",
+  ]) {
+    assert.ok(paths.includes(path))
+    assert.match(sources[paths.indexOf(path)], /OneCommit connects only to Outlook or Microsoft 365\./, path)
+  }
+  assert.doesNotMatch(productCopy, /\bgmail\b/i, "public product copy should name only the supported inbox")
 
   const faq = await source("components/faq-data.ts")
   assert.doesNotMatch(faq, /currently supported for your account|if no option appears/i)

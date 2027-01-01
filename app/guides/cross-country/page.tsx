@@ -72,7 +72,7 @@ export default function CrossCountryGuide() {
       intro={<p>College coaches need five runners close together. You don’t have to win races to be useful to one of them.</p>}
       feature={<RaceLengths />}
       contents={contents}
-      sourceKeys={["xcD1", "xcD2", "xcD3", "ncaaRules", "d1House", "d1Rosters"]}
+      sourceKeys={["xcD1", "xcD2", "xcD3", "ncaaRules", "d3Participation", "d1House", "d1Rosters"]}
       related={[
         ...relatedGuides("email-a-college-coach", "how-fast-do-you-need-to-be"),
         {
@@ -82,8 +82,8 @@ export default function CrossCountryGuide() {
         },
       ]}
       start={{
-        title: "Find teams you could score for",
-        body: "OneCommit compares your marks, grades and preferences with Division III programs and tells you why each one is on your list.",
+        title: "What do you want in a team?",
+        body: "Tell Riley where you want to run and what you want to study. Ask the coach how the team trains and who travels to meets.",
       }}
       analyticsSource="guide_xc"
     >
@@ -166,11 +166,15 @@ export default function CrossCountryGuide() {
         <div className="oc-prose">
           <ul>
             <li>How many miles do freshmen usually run, and how fast do you build it up?</li>
-            <li>Do freshmen race right away, or redshirt?</li>
+            <li>Which meets can first-year runners enter, and how do you choose who travels?</li>
             <li>How many of your runners were healthy at the end of last season?</li>
             <li>What does a normal Tuesday look like, with classes?</li>
           </ul>
-          <p>That third one tells you the most. Watch how they answer it.</p>
+          <p>
+            <strong>Ask about eligibility, too.</strong> In Division III, practicing during or after the team’s first meet
+            of the fall season can use a season of eligibility even if you never race. Cross country, indoor track and
+            outdoor track count separately. Ask the school’s compliance office about exceptions before you plan your training.
+          </p>
         </div>
       </GuideSection>
     </GuideShell>

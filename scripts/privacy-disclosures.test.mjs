@@ -20,13 +20,18 @@ test("families can check AI consent and Outlook access before requesting the bet
   for (const [reader, text] of Object.entries(families)) {
     for (const fact of [
       /asks for your (athlete’s )?AI consent/,
-      /OpenAI, an outside company, gets (your|your athlete’s) name, class, hometown, times, grades and test scores, and school picks/,
-      /also gets what (you|they) type to Riley, screenshots (you|they) ask Riley to read, and (your|their) emails with coaches in OneCommit/,
-      /in some versions it pauses the whole app/,
+      /OpenAI, an outside company, can receive (your|your athlete’s) name, class, hometown, times, grades and test scores, and school picks/,
+      /also receive what (you|they) type or say to Riley, screenshots (you|they) ask Riley to read, and (your|their) emails with coaches in OneCommit/,
+      /optional adult voice pilot, ElevenLabs processes audio and profile details and creates a transcript/,
+      /AI consent before (you|they) can use the recruiting tools/,
+      /(Turning Riley off in Settings pauses recruiting tools|turn AI off in Settings\. This pauses Riley and the recruiting tools) until (you agree|your athlete agrees) to AI use again/,
+      /doesn’t disconnect Outlook or undo an email/,
       /read, change and send mail across (the|your) whole mailbox/, /save unrelated mail/,
-      /does(n’t| not) edit, move or delete mail/, /starts no new reading or sending/, /already under way can still finish/,
+      /create and update a new draft in Outlook/, /The original message stays unchanged/, /starts no new reading or sending/, /already under way can still finish/,
       /Saved messages stay until (you|they) delete (your|the) account/, /permission separately in your .*Microsoft account/,
     ]) assert.match(text, fact, `${reader} disclosure missing ${fact}`)
+    assert.match(text, /save unrelated mail if it matches a school conversation or a contact address/)
+    assert.doesNotMatch(text, /save unrelated mail if it matches a school’s domain/)
   }
 })
 
@@ -34,10 +39,10 @@ test("both audiences can distinguish fit estimates, test mail and what the beta 
   for (const [reader, text] of Object.entries(families)) {
     for (const fact of [
       /Estimates get no fit label/, /too little data for a score/,
-      /Only approved beta accounts can email coaches/, /Some accounts are only for testing, so their emails go to a test inbox and no coach gets them/,
+      /Only approved accounts can email coaches/, /Some accounts are only for testing, so their emails go to a test inbox and no coach gets them/,
       /sending turned off/, /30 seconds to undo/, /no paid plan/i,
     ]) assert.match(text, fact, `${reader} explanation missing ${fact}`)
-    assert.doesNotMatch(text, /sorts each school into|every coach email .*goes from your own Outlook/i)
+    assert.doesNotMatch(text, /Only approved beta accounts can email coaches|sorts each school into|every coach email .*goes from your own Outlook/i)
   }
   assert.match(families.athletes, /Open Settings in the app\.\n2\. Find your connected email and disconnect it\./)
 })
@@ -74,7 +79,10 @@ test("parents get answers about follow-up, ownership, deletion and data sales", 
     /don’t sell your athlete’s information or show ads/, /also agree to them on your athlete’s behalf/,
   ]) assert.match(answers, fact)
   const page = families.parents.slice(families.parents.indexOf("export default function"))
-  assert.ok(page.indexOf("What parents ask first") < page.indexOf("<AveryExample />"), "answer parents before the sample")
+  const answersStart = page.indexOf("What parents ask first")
+  const statusesStart = page.indexOf("What each email status means")
+  assert.ok(answersStart >= 0 && statusesStart > answersStart, "answer parents before the email status guide")
+  assert.ok(page.indexOf('id="outlook-access"') > statusesStart, "follow the status guide with Outlook controls")
 })
 
 test("families can disconnect an inbox in any version of the app", async () => {
@@ -92,7 +100,7 @@ test("families can disconnect an inbox in any version of the app", async () => {
 test("families can tell a saved draft, approval and an uncertain send apart", () => {
   for (const text of Object.values(families)) {
     assert.match(text, /draft.{0,64}unsent/i)
-    assert.match(text, /Some emails give (you|Avery) 30 seconds to undo.{0,24}, but not all do/)
+    assert.match(text, /Some emails give you 30 seconds to undo.{0,24}, but not all do/)
     assert.match(text, /Undo isn’t confirmed, the email may still go out, so .{0,12}check (the|your) Outlook Sent folder/)
     assert.match(text, /Outlook Sent folder before/)
     assert.match(text, /paused.{0,100}resume/i)
@@ -106,7 +114,7 @@ test("families can tell a saved draft, approval and an uncertain send apart", ()
 })
 
 // People run different versions of the app. Name a screen, a gesture or a time limit
-// only when every version has it. The practice button and picture descriptions are samples.
+// only when every version has it.
 test("no page promises an app step that some versions don't have", async () => {
   for (const path of [
     "app/page.tsx", "app/parents/page.tsx", "app/support/page.tsx", "app/download/page.tsx", "app/how-it-works/page.tsx",
@@ -121,7 +129,15 @@ test("no page promises an app step that some versions don't have", async () => {
       path,
     )
   }
-  assert.match(await source("components/riley/hold-to-send.tsx"), /The button in your app may look different\./)
+})
+
+test("the app tour describes recorded screens without collecting visitor data", async () => {
+  for (const file of ["components/product-tour.tsx", "components/riley/riley-steps.tsx", "components/pace-comparison.tsx"]) {
+    const tour = await source(file)
+    assert.match(tour, /<video\b[^>]*data-recording=""[^>]*data-src=[^>]*\/recordings\//, file)
+    assert.match(tour, /<figcaption className="sr-only">[^<]+<\/figcaption>/, file)
+    assert.doesNotMatch(tour, /HoldToSend|practice sending|fetch\(|<form|<textarea|<input|contentEditable|localStorage|sessionStorage|getUserMedia|sendBeacon|SpeechRecognition|MediaRecorder|document\.cookie/i, file)
+  }
 })
 
 test("privacy policy discloses Riley voice interactions", async () => {
@@ -252,4 +268,101 @@ test("campaign and analytics wrappers never use location.href as a session key",
   const wrapper=await source("components/public-analytics.tsx")
   assert.ok(wrapper.includes("publicEventUrl(event.url,window.location.origin)"))
   assert.ok(wrapper.includes("beforeSend={beforeSend}"))
+})
+
+test("a request is not an invitation and some pilots are limited to adults", async () => {
+  const [download, form, faq, support] = await Promise.all([
+    "app/download/page.tsx", "components/beta-request/beta-request-form.tsx", "lib/faq-page.ts", "app/support/page.tsx",
+  ].map(source))
+  for (const text of [download, form, faq]) {
+    assert.match(text, /If we can offer you a spot, we’ll email you/)
+    assert.doesNotMatch(text, /We’ll email you when|Where should we send your invite|You’re on our list/i)
+  }
+  for (const text of [download, support, families.parents, families.athletes]) {
+    assert.match(text, /Some pilots are for athletes 18 and older/)
+    assert.match(text, /AI consent/)
+  }
+  for (const page of ["app/riley/page.tsx", "app/how-it-works/page.tsx"]) {
+    const text = (await source(page)).replace(/\s+/g, " ")
+    assert.match(text, /at least 13.*parent or guardian’s permission.*18 and older.*agree to AI use/, page)
+    assert.match(text, /OneCommit connects only to Outlook or Microsoft 365\./, page)
+    assert.match(text, /whole mailbox/, page)
+    assert.match(text, /test inbox/, page)
+  }
+  assert.match(form, /We received your request/)
+  assert.doesNotMatch(form, /We didn’t save anything about you/)
+})
+
+test("the invite asks about a guardian without answering for an athlete", async () => {
+  const { betaEmailBody, betaEmailHref } = await import("../lib/download.ts")
+  const draft = new URL(betaEmailHref)
+  assert.equal(draft.protocol, "mailto:")
+  assert.equal(draft.pathname, "admin@onecommit.us")
+  assert.deepEqual([...draft.searchParams.keys()], ["subject", "body"])
+  assert.equal(draft.searchParams.get("body"), betaEmailBody.replaceAll("\n", "\r\n"))
+  assert.match(betaEmailBody, /13 to 17, has a parent or guardian given me permission to use OneCommit\? *$/im)
+  assert.doesNotMatch(betaEmailBody, /my parent or guardian knows|i have (?:their )?permission|\b(?:GPA|password|birth(?:day)?|grade|phone|school)\b/i)
+  const help = await source("components/beta-email-help.tsx")
+  assert.match(help, /<details[^>]*>[\s\S]*<summary[^>]*>\s*Preview the email\s*<\/summary>[\s\S]*data-beta-message[\s\S]*\{betaEmailBody\}[\s\S]*<\/details>/)
+  assert.doesNotMatch(help, /showBody \?/, "the copyable draft must exist even without JavaScript")
+  assert.match(help, /Leave out grades, birth dates and passwords/)
+})
+
+test("both email paths ask for permission before showing the action and the same preview", async () => {
+  const page = await source("app/download/page.tsx")
+  const fallback = page.match(/<BetaRequest\b[\s\S]*?fallback=\{([\s\S]*?<\/div>)\s*\}\s*\/>/)?.[1]
+  assert(fallback)
+  const gate = fallback.match(/<input\b[^>]*id="invite-eligibility"[^>]*>/)?.[0]
+  assert(gate)
+  assert.match(gate, /type="checkbox"/)
+  assert.doesNotMatch(gate, /\b(?:defaultChecked|checked|name)\b/)
+  assert.match(fallback, /htmlFor="invite-eligibility"[^>]*>\s*I’m 18 or older, or I’m 13 to 17 and a parent or guardian has given me permission to use OneCommit/)
+  assert.match(fallback, /hidden\b[^"]*peer-checked:block[\s\S]*href=\{betaEmailHref\}[\s\S]*<BetaEmailHelp \/>/)
+  assert.match(page, /className="oc-needs-js">Fill in the short form[\s\S]*<noscript>\{emailStep\}<\/noscript>/)
+  assert.doesNotMatch(await source("components/beta-email-help.tsx"), /<noscript/, "the form fallback is already in noscript")
+})
+
+test("the form rejects a missing or negative permission answer for 13 to 17", async () => {
+  const { parseBetaRequest } = await import("../lib/beta-request.ts")
+  const request = { email: "runner@example.invalid", ageGroup: "13-17", source: "download_page" }
+  for (const guardianOk of [undefined, null, false, "yes"]) assert.equal(parseBetaRequest({ ...request, guardianOk }), null)
+  assert.equal(parseBetaRequest({ ...request, guardianOk: true })?.guardianOk, true)
+  assert.equal(parseBetaRequest({ ...request, ageGroup: "under13", guardianOk: true }), null)
+  assert.equal(parseBetaRequest({ ...request, ageGroup: "18+" })?.guardianOk, null)
+})
+
+test("mailbox scope is reachable before connecting, and approval is not delivery", async () => {
+  const [download, support, how] = await Promise.all(
+    ["app/download/page.tsx", "app/support/page.tsx", "app/how-it-works/page.tsx"].map(source),
+  )
+  for (const page of [download, support]) {
+    assert.match(page, /href="\/parents#outlook-access"/)
+    assert.match(page, /whole mailbox/)
+  }
+  for (const page of [support, how, families.parents]) {
+    assert.match(page, /coach email access (or an eligible test account|and eligible test accounts)/)
+    assert.match(page, /On a test account, mail goes to a test inbox/)
+    assert.doesNotMatch(page, /Only accounts approved for coach email can connect Outlook/)
+  }
+  assert.match(how, /test inbox/)
+  assert.match(how, /check (?:your )?Outlook/i)
+  assert.doesNotMatch(how, /When you approve it, it goes out/)
+})
+
+test("search and reply guidance describe conditional coverage and keep the athlete in charge", async () => {
+  const [search, detail, guide, how] = await Promise.all([
+    "components/explore/explorer.tsx", "components/explore/college-detail.tsx",
+    "app/guides/what-coach-replies-mean/page.tsx", "app/how-it-works/page.tsx",
+  ].map(source))
+  assert.match(search, /Explore 5,754 colleges and career schools/)
+  assert.match(detail, /Degrees awarded/)
+  assert.match(detail, /No first-major records at these levels/)
+  assert.match(detail, /Confirm current programs in the catalog/)
+  assert.match(detail, /Average net price/)
+  assert.match(detail, /!priceKnown\(school\).*No comparable annual figure here/)
+  assert.match(detail, /Your cost can differ/)
+  assert.match(guide, /may see an editable template or a Riley draft on approved accounts\. You decide what to send\./)
+  assert.doesNotMatch(guide, /Riley drafts an answer you can edit/)
+  assert.match(how, /which coaches asked for an answer and which sent an update/)
+  assert.doesNotMatch(how, /a school moves up when its coach answers/)
 })

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { access, readFile } from "node:fs/promises"
 import test from "node:test"
+import { allFaqs } from "../lib/faq-page.ts"
 
 // No paid plan is active. The site says so once, in lib/pricing-page.ts, and describes nothing for sale.
 
@@ -38,10 +39,16 @@ test("the pricing route renders the shared shell with its own metadata", async (
     "<RouteShell>",
     "<PublicHeader",
     "<FooterSection />",
-    '<main id="main-content" tabIndex={-1}>',
+    '<section aria-labelledby="plans-heading"',
+    'id="pricing-heading"',
+    'id="pricing-faq-heading"',
+    'accessSource="pricing_header"',
+    'analyticsSource="pricing_access"',
+    'eventName="support_click" eventSource="pricing_faq_email"',
   ]) {
     assert.ok(page.includes(fragment), `pricing route is missing: ${fragment}`)
   }
+  assert.match(page, /<main id="main-content" tabIndex=\{-1\}(?: className="[^"]+")?>/)
   assert.equal((page.match(/<h1\b/g) || []).length, 1, "pricing route must have exactly one h1")
   assert.doesNotMatch(page, /^"use client"/m, "pricing route should stay a server component so its metadata exports")
 })
@@ -54,7 +61,8 @@ test("the website leaves price and coach email limits to the app on every public
     "app/page.tsx", "app/parents/page.tsx", "app/support/page.tsx", "app/download/page.tsx",
     "app/delete-account/page.tsx", "app/how-it-works/page.tsx", "app/riley/page.tsx", "lib/faq-page.ts",
     "components/pricing-section.tsx", "components/faq-data.ts", "components/json-ld.tsx", "lib/structured-data.ts",
-    "components/home/how-it-works.tsx",
+    "components/product-tour.tsx", "components/riley/riley-steps.tsx", "app/about/page.tsx",
+    "lib/b2b-audiences.ts", "components/b2b/audience-page.tsx", "components/b2b/pilot-boundaries.tsx",
   ].map(source))]) {
     assert.doesNotMatch(stripComments(body), /\$\s*\d+|\b(?:three|3) coach emails|core and pro|planned monthly|plan details coming soon|it renews unless/i)
     assert.doesNotMatch(stripComments(body), /recruiting pass|a pass (?:is|does|ends)|local price|reportaproblem/i, "describe a paid plan only once one is active")
@@ -84,25 +92,39 @@ test("pricing copy never makes a claim the website truth check rules out", async
     assert.doesNotMatch(copy, pattern, `pricing copy must not claim ${label}`)
   }
 
-  const withoutBoundary = copy.replace(/gmail is not currently available/g, "")
-  assert.doesNotMatch(withoutBoundary, /\bgmail\b/, "Gmail may appear only as the explicit unavailability boundary")
+  assert.doesNotMatch(copy, /\bgmail\b/, "name only the supported inbox")
 })
 
-test("the page says the beta is free and what happens if that changes", async () => {
-  const { combined } = await pricingSources()
+test("the page explains the free invitation and what happens if pricing changes", async () => {
+  const { page, combined } = await pricingSources()
+  assert.match(page, /<h1\b[^>]*>\s*Free by invitation\.\s*<\/h1>/)
+  assert.match(await source("components/pricing-section.tsx"), /<h2\b[^>]*>Free by invitation\.<\/h2>/)
+  assert.doesNotMatch(combined, /during the beta|depends on capacity/i)
 
   for (const fragment of [
-    "Coach email access is limited",
-    "Free during the beta",
+    "With coach email access, you can ask Riley to draft your first message.",
     "There is no paid plan, no checkout and no published price today.",
-    "the terms and the price will be shown before anything can be billed.",
-    "No credit card to request access",
+    "You’ll see any future price and terms before anything can be billed.",
+    "No credit card required. No subscription to cancel.",
+    "Only approved accounts can email coaches.",
+    "On test accounts, email goes to a test inbox.",
     "within 7 days of a charge",
+    "Refunds are discretionary unless required by law.",
     "Nothing sends until you review and approve it.",
-    "Outlook/Microsoft 365 is currently the only inbox option offered in the beta app. Gmail is not currently available.",
+    "OneCommit connects only to Outlook or Microsoft 365.",
   ]) {
     assert.ok(combined.includes(fragment), `pricing page is missing an answer: ${fragment}`)
   }
+})
+
+test("the FAQ describes the same free invitation and clearly limits coach email", () => {
+  const answers = allFaqs.filter(item => item.link?.href === "/pricing")
+  assert.equal(answers.length, 1)
+  const [{ a: cost }] = answers
+  assert.match(cost, /free by invitation/)
+  assert.match(cost, /no paid plan/)
+  assert.match(cost, /future price and terms before billing starts/)
+  assert.match(cost, /Only approved accounts can email coaches/)
 })
 
 test("every link on the page lands on a real route", async () => {

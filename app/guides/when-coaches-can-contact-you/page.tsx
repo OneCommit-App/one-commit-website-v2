@@ -36,7 +36,7 @@ export default function ContactGuide() {
       related={relatedGuides("email-a-college-coach", "recruiting-timeline", "what-coach-replies-mean")}
       start={{
         title: "Know who to write to next",
-        body: "Riley puts Division III schools in order by fit and lines up the next thing that needs you.",
+        body: "Tell Riley what you’re looking for. Use your shortlist to decide which coaches to contact.",
       }}
       analyticsSource="guide_contact"
     >
