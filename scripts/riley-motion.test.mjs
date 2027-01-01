@@ -53,21 +53,31 @@ if (source) {
         await check(width, height, "normal", async (page, answer, clip, toggle) => {
           await page.waitForSelector(".riley-answer[data-heard]")
           const bounds = await answer.boundingBox()
-          const bar = answer.locator("path").nth(10)
           let quiet
           for (const [count, time] of [0.12, 1.15, 2.2, 3.15, 4.3].entries()) {
             await clip.evaluate((v, t) => { v.playbackRate = .5; v.currentTime = t }, time)
-            await page.waitForFunction(n => {
+            // A seek can restore the highlights before the SVG has left its
+            // resting scale. Sample both in the same rendered frame.
+            const sample = await page.waitForFunction(n => {
               const el = document.querySelector(".riley-answer")
-              return el.dataset.heard === String(n) && [...el.querySelectorAll("strong")].every((word, i) => {
+              const video = document.querySelector('[data-shot="0"] video')
+              if (video.seeking || video.paused || el.dataset.heard !== String(n)) return false
+              const highlighted = [...el.querySelectorAll("strong")].every((word, i) => {
                 const width = parseFloat(getComputedStyle(word).backgroundSize)
                 return i < n ? width > 99.9 : width < .1
               })
+              if (!highlighted) return false
+              const bar = el.querySelectorAll(".riley-wave path")[10]
+              const scale = new DOMMatrixReadOnly(getComputedStyle(bar).transform).d
+              if ((n === 0 && scale > .5) || (n === 2 && scale < .85)) return false
+              return bar.getBoundingClientRect().height
             }, count)
+            const height = await sample.jsonValue()
+            await sample.dispose()
             assert.deepEqual(await answer.boundingBox(), bounds)
-            if (count === 0) quiet = (await bar.boundingBox()).height
+            if (count === 0) quiet = height
             if (count === 2) {
-              assert((await bar.boundingBox()).height > quiet)
+              assert(height > quiet * 1.5, "the wave must rise with the second highlight")
               await toggle.click()
               await page.waitForSelector(".riley-answer:not([data-heard])")
               assert(await clip.evaluate(v => v.paused))

@@ -36,3 +36,6 @@ Append-only mailbox for Codex, Claude, and subagents. Read before editing. Use `
 
 2026-12-31 22:54 ET | Codex | CLAIM | lane: Riley app tour and inline explanations | files: homepage, public guides, college search, media and tests | evidence: staged on the current main branch | risks/next: verify invitation fallback, layout and playback before release
 2026-12-31 23:03 ET | Codex | DONE | lane: Riley tour implementation | files: marketing site and browser coverage | evidence: 333 unit tests, production build, mobile WebKit and desktop Chrome playback, directory and return navigation | risks/next: release checks before merge, distribution requires a verified store link
+
+2026-12-31 23:09 ET | Codex | CLAIM | lane: verify the Riley speaking cue in Chrome | files: scripts/riley-motion.test.mjs | evidence: reproduced early samples during SVG transitions | risks/next: verify the wave and words in the same frame
+2026-12-31 23:10 ET | Codex | DONE | lane: synchronize the Riley playback check | files: scripts/riley-motion.test.mjs | evidence: 3 runs each in Chrome and WebKit passed at both widths, including pause, loop, reduced motion and unavailable video | risks/next: run hosted release checks
